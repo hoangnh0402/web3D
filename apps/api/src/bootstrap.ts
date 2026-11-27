@@ -16,8 +16,8 @@ export const configureApp = (app: INestApplication, env: Env) => {
 
   if (env.NODE_ENV !== 'production') {
     const doc = new DocumentBuilder()
-      .setTitle('Lab FourT API')
-      .setDescription('API của Lab FourT. Mọi yêu cầu thay đổi dữ liệu cần header X-Requested-With: lab-fourt.')
+      .setTitle('SEELAB API')
+      .setDescription('API của SEELAB. Mọi yêu cầu thay đổi dữ liệu cần header X-Requested-With: lab-fourt.')
       .setVersion('0.1.0')
       .addCookieAuth('lf_session')
       .build();

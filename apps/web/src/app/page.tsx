@@ -33,7 +33,7 @@ export default function Home() {
       <PublicHeader />
       <main className="pub-main">
         <section className="pub-hero" aria-labelledby="hero-title">
-          <span className="eyebrow">Góc chia sẻ của Lab FourT</span>
+          <span className="eyebrow">Góc chia sẻ của SEELAB</span>
           <h1 id="hero-title">Học tham vấn bằng cách thực hành, mỗi ngày một chút</h1>
           <p>
             Bài viết ngắn về kỹ năng tham vấn, đạo đức nghề và cách tận dụng phòng thực hành ảo cho sinh viên và giảng
@@ -55,14 +55,14 @@ export default function Home() {
 
         <section id="gioi-thieu" className="pub-about" aria-labelledby="about-title">
           <div className="pub-about-text">
-            <span className="eyebrow">Về Lab FourT</span>
+            <span className="eyebrow">Về SEELAB</span>
             <h2 id="about-title">Một căn phòng để luyện lắng nghe</h2>
             <p>
-              Lab FourT là phòng thực hành tham vấn ảo trên trình duyệt. Sinh viên trò chuyện với thân chủ mô phỏng, xem
+              SEELAB là phòng thực hành tham vấn ảo trên trình duyệt. Sinh viên trò chuyện với thân chủ mô phỏng, xem
               lại từng lượt trao đổi và nhận phản hồi có dẫn chứng. Giảng viên soạn ca, giao bài và theo dõi tiến bộ của
               lớp.
             </p>
-            <Link href="/tin-tuc/gioi-thieu-lab-fourt" className="btn secondary">
+            <Link href="/tin-tuc/gioi-thieu-seelab" className="btn secondary">
               Tìm hiểu thêm
               <ArrowRight size={16} aria-hidden />
             </Link>

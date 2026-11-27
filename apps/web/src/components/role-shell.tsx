@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { LogOut, Newspaper, type LucideIcon } from 'lucide-react';
 import { ROLE_HOME, ROLE_LABELS, ROLE_LOGIN, type Role } from '@lab-fourt/shared';
 import { landingFor, useLogout, useMe } from '@/lib/auth';
-import { BrandMark, Leaves } from './ui';
+import { BrandMark, BrandName, Leaves } from './ui';
 
 export interface NavItem {
   href: string;
@@ -106,7 +106,7 @@ export const RoleShell = ({ roles, nav, children }: { roles: Role[]; nav: NavIte
         <div className="brand">
           <BrandMark />
           <div>
-            <b>LAB FOURT</b>
+            <BrandName />
             <small>Phòng thực hành tham vấn ảo</small>
           </div>
         </div>

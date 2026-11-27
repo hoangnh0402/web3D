@@ -1,4 +1,4 @@
-# Tiến độ phát triển Lab FourT
+# Tiến độ phát triển SEELAB
 
 Cập nhật: 13/11/2026. Nhánh: `main`. Nhiệm vụ 07, 08, 09 đã commit và push lên `origin/main`.
 
@@ -64,7 +64,7 @@ Tệp này ghi lại những gì đã làm và việc tiếp theo, để phiên 
 
 ### Nhiệm vụ 09: Trang chủ công khai dạng tin tức
 - `/` không còn tự chuyển hướng: là trang tin tức công khai (bài nổi bật, lưới bài, khối giới thiệu, chân trang nhắc đây là mô phỏng). `/tin-tuc/<slug>` là trang bài, dựng tĩnh lúc build.
-- 4 bài tiếng Việt trong `apps/web/src/features/blog/posts.ts`: giới thiệu Lab FourT, lắng nghe tích cực, câu hỏi mở và đóng, an toàn và đạo đức. Nội dung chuyên môn chưa được giảng viên rà soát (liên quan OI-02).
+- 4 bài tiếng Việt trong `apps/web/src/features/blog/posts.ts`: giới thiệu SEELAB, lắng nghe tích cực, câu hỏi mở và đóng, an toàn và đạo đức. Nội dung chuyên môn chưa được giảng viên rà soát (liên quan OI-02).
 - Ảnh bìa dùng ảnh phòng tham vấn có sẵn; hai hình minh họa vẽ bằng SVG trong trang (`figures.tsx`), không dùng ảnh ngoài.
 - Nút Đăng nhập góc trên bên phải mở 3 vai trò (kiểu `role-quick`); đã đăng nhập thì là nút Vào trang của tôi. CSS riêng ở `apps/web/src/styles/blog.css`.
 - Kiểm thử `PublicHeader.test.tsx` (2 bài). Thiếu favicon (lỗi 404 có từ trước).

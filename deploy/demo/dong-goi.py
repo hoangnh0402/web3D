@@ -1,7 +1,7 @@
 """Đóng gói bản demo để bàn giao cho người không chuyên IT.
 
 Chạy ở gốc monorepo:  python deploy/demo/dong-goi.py
-Kết quả: ban-giao/LabFourT-demo.zip, giải nén ra thư mục LabFourT-demo/ có sẵn CHAY-DEMO.bat và tài liệu PDF.
+Kết quả: ban-giao/SEELAB-demo.zip, giải nén ra thư mục SEELAB-demo/ có sẵn CHAY-DEMO.bat và tài liệu PDF.
 
 Gói gồm các tệp git đang theo dõi hoặc mới thêm (bỏ qua tệp trong .gitignore như node_modules, .env),
 bỏ docs/ và knowledge_base/ (tài liệu nội bộ, người chạy demo không cần), chỉ giữ tài liệu hướng dẫn PDF.
@@ -14,9 +14,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_DIR = ROOT / 'ban-giao'
-OUT = OUT_DIR / 'LabFourT-demo.zip'
-PREFIX = 'LabFourT-demo/'
-GUIDE = 'docs/ban-giao/Huong-dan-va-kich-ban-demo-LabFourT.pdf'
+OUT = OUT_DIR / 'SEELAB-demo.zip'
+PREFIX = 'SEELAB-demo/'
+GUIDE = 'docs/ban-giao/Huong-dan-va-kich-ban-demo-SEELAB.pdf'
 # Đặt ở gốc gói để người nhận thấy ngay khi mở thư mục
 GUIDE_IN_ZIP = 'HUONG-DAN-DEMO.pdf'
 EXECUTABLE = ('.sh', '.command')

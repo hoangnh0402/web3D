@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Tắt bản demo Lab FourT trên macOS hoặc Linux. Thêm --xoa-du-lieu để xóa sạch dữ liệu demo.
+# Tắt bản demo SEELAB trên macOS hoặc Linux. Thêm --xoa-du-lieu để xóa sạch dữ liệu demo.
 DIR="$(cd "$(dirname "$0")" && pwd)"
 COMPOSE="$DIR/../compose.yaml"
 ENV_FILE="$DIR/.env"

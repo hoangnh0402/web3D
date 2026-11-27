@@ -1,6 +1,6 @@
 # Hướng dẫn cho agent lập trình
 
-Lab FourT là website luyện kỹ năng tham vấn tâm lý: sinh viên trò chuyện với thân chủ AI trong một phòng 3D trên trình duyệt. Hệ thống chạy trên máy chủ local của đơn vị.
+SEELAB là website luyện kỹ năng tham vấn tâm lý: sinh viên trò chuyện với thân chủ AI trong một phòng 3D trên trình duyệt. Hệ thống chạy trên máy chủ local của đơn vị.
 
 ## Nguồn sự thật
 

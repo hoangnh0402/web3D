@@ -2,7 +2,7 @@
 
 Chạy ở gốc monorepo:  python deploy/demo/in-tai-lieu.py
 Nguồn:   docs/ban-giao/huong-dan.html (ảnh trong docs/ban-giao/anh, font trong docs/ban-giao/fonts)
-Kết quả: docs/ban-giao/Huong-dan-va-kich-ban-demo-LabFourT.pdf
+Kết quả: docs/ban-giao/Huong-dan-va-kich-ban-demo-SEELAB.pdf
 Sau đó đóng gói lại: python deploy/demo/dong-goi.py
 """
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / 'docs' / 'ban-giao' / 'huong-dan.html'
-OUT = ROOT / 'docs' / 'ban-giao' / 'Huong-dan-va-kich-ban-demo-LabFourT.pdf'
+OUT = ROOT / 'docs' / 'ban-giao' / 'Huong-dan-va-kich-ban-demo-SEELAB.pdf'
 
 
 def find_browser() -> str | None:

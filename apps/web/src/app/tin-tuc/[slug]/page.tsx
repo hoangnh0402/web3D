@@ -41,7 +41,7 @@ export default async function PostPage({ params }: Params) {
             <h1>{post.title}</h1>
             <p className="lead">{post.excerpt}</p>
             <PostMeta post={post} />
-            <p className="small muted">Nhóm Lab FourT</p>
+            <p className="small muted">Nhóm SEELAB</p>
           </header>
           <div className="post-cover">
             <Image

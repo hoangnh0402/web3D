@@ -24,7 +24,7 @@ export const PORTAL: Record<
   },
   ADMIN: {
     title: 'Quản trị hệ thống',
-    lead: 'Quản lý tài khoản, lớp, dữ liệu phiên và cấu hình của Lab FourT.',
+    lead: 'Quản lý tài khoản, lớp, dữ liệu phiên và cấu hình của SEELAB.',
     heading: 'Đăng nhập quản trị',
     icon: Settings2,
     card: 'Quản trị viên',

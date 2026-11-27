@@ -31,10 +31,10 @@ export interface Post {
 
 export const POSTS: Post[] = [
   {
-    slug: 'gioi-thieu-lab-fourt',
-    title: 'Lab FourT: phòng thực hành tham vấn ảo cho sinh viên',
+    slug: 'gioi-thieu-seelab',
+    title: 'SEELAB: phòng thực hành tham vấn ảo cho sinh viên',
     excerpt:
-      'Một căn phòng 3D yên tĩnh, một thân chủ mô phỏng sẵn sàng trò chuyện và một bản phản hồi có dẫn chứng sau mỗi buổi. Đây là cách Lab FourT giúp sinh viên luyện kỹ năng tham vấn trước khi gặp thân chủ thật.',
+      'Một căn phòng 3D yên tĩnh, một thân chủ mô phỏng sẵn sàng trò chuyện và một bản phản hồi có dẫn chứng sau mỗi buổi. Đây là cách SEELAB giúp sinh viên luyện kỹ năng tham vấn trước khi gặp thân chủ thật.',
     category: 'Giới thiệu',
     date: '2026-11-12',
     readMinutes: 4,
@@ -48,7 +48,7 @@ export const POSTS: Post[] = [
       },
       {
         type: 'p',
-        text: 'Lab FourT ra đời để lấp khoảng trống đó: một phòng thực hành trên trình duyệt, nơi sinh viên trò chuyện với thân chủ do AI đóng vai, thử sai không sợ ảnh hưởng tới ai, rồi xem lại từng lượt trao đổi để rút kinh nghiệm.',
+        text: 'SEELAB ra đời để lấp khoảng trống đó: một phòng thực hành trên trình duyệt, nơi sinh viên trò chuyện với thân chủ do AI đóng vai, thử sai không sợ ảnh hưởng tới ai, rồi xem lại từng lượt trao đổi để rút kinh nghiệm.',
       },
       { type: 'h2', text: 'Một buổi thực hành diễn ra thế nào' },
       {
@@ -219,7 +219,7 @@ export const POSTS: Post[] = [
     slug: 'an-toan-va-dao-duc-khi-thuc-hanh',
     title: 'Thực hành với thân chủ mô phỏng: an toàn và đạo đức',
     excerpt:
-      'Thân chủ trong Lab FourT không phải người thật, nhưng thói quen nghề nghiệp bạn hình thành ở đây là thật. Vài nguyên tắc để buổi thực hành vừa an toàn vừa có ích.',
+      'Thân chủ trong SEELAB không phải người thật, nhưng thói quen nghề nghiệp bạn hình thành ở đây là thật. Vài nguyên tắc để buổi thực hành vừa an toàn vừa có ích.',
     category: 'Đạo đức nghề',
     date: '2026-11-03',
     readMinutes: 4,

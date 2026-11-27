@@ -18,7 +18,7 @@ export default function ChangePasswordPage() {
   const first = me.data?.mustChangePassword ?? true;
   return (
     <AuthLayout
-      title={first ? 'Chào mừng bạn đến với Lab FourT' : 'Đổi mật khẩu'}
+      title={first ? 'Chào mừng bạn đến với SEELAB' : 'Đổi mật khẩu'}
       lead={
         first
           ? 'Đây là lần đăng nhập đầu tiên, hãy đặt mật khẩu của riêng bạn.'

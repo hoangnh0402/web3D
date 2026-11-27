@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BrandMark, Leaves } from './ui';
+import { BrandMark, BrandName, Leaves } from './ui';
 
 /** Bố cục hai cột của SCR-01 và SCR-02: ảnh phòng tham vấn bên trái, biểu mẫu bên phải */
 export const AuthLayout = ({ title, lead, children }: { title: string; lead: string; children: ReactNode }) => (
@@ -16,7 +16,7 @@ export const AuthLayout = ({ title, lead, children }: { title: string; lead: str
         <div className="brand">
           <BrandMark small />
           <div>
-            <b>LAB FOURT</b>
+            <BrandName />
             <small>Phòng thực hành tham vấn ảo</small>
           </div>
         </div>

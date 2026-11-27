@@ -1,6 +1,6 @@
 # web3D
 
-Lab FourT: website luyện kỹ năng tham vấn tâm lý với thân chủ AI trong phòng 3D trên trình duyệt.
+SEELAB: website luyện kỹ năng tham vấn tâm lý với thân chủ AI trong phòng 3D trên trình duyệt.
 
 - Yêu cầu: [docs/srs/](docs/srs/)
 - Công nghệ và phiên bản: [COPYRIGHT.md](COPYRIGHT.md)
@@ -79,7 +79,7 @@ Người nhận chỉ cần cài Docker Desktop, giải nén gói và bấm đú
 - Chạy dự án Docker riêng `lab-fourt-demo` với cấu hình `deploy/demo/.env` (tạo từ `deploy/demo/demo.env.template`), không đụng tới bản triển khai ở `deploy/.env`.
 - Thân chủ AI mặc định `AI_PROVIDER=simple`, không cần Internet hay khóa dịch vụ.
 - Tài liệu hướng dẫn và kịch bản quay video: nguồn `docs/ban-giao/huong-dan.html`, in PDF bằng `python deploy/demo/in-tai-lieu.py`.
-- Đóng gói: `python deploy/demo/dong-goi.py` tạo `ban-giao/LabFourT-demo.zip` (bỏ `docs/`, `knowledge_base/`, kèm PDF).
+- Đóng gói: `python deploy/demo/dong-goi.py` tạo `ban-giao/SEELAB-demo.zip` (bỏ `docs/`, `knowledge_base/`, kèm PDF).
 
 ## Triển khai bằng Docker Compose
 

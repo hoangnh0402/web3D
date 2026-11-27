@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<title>Lab FourT – Hướng dẫn chạy bản demo và kịch bản quay video</title>
+<title>SEELAB – Hướng dẫn chạy bản demo và kịch bản quay video</title>
 <!-- Nguồn của HUONG-DAN-DEMO.pdf. In lại bằng: python deploy/demo/in-tai-lieu.py -->
 <style>
   /* Font Be Vietnam Pro (OFL-1.1) lưu ngay cạnh tài liệu, không tải từ Internet */
@@ -39,7 +39,11 @@
 
   /* Bìa */
   .cover { height: 297mm; padding: 26mm 22mm; display: flex; flex-direction: column; background: linear-gradient(160deg, #0B1B4D 0%, #1D4ED8 62%, #5DB2FF 100%); color: #fff; break-after: page; }
-  .cover .brand { font-weight: 700; letter-spacing: .28em; font-size: 12pt; opacity: .9; }
+  .cover .brand { display: flex; align-items: center; gap: 4mm; font-weight: 700; letter-spacing: .28em; font-size: 15pt; }
+  .cover .brand svg { width: 16mm; height: 16mm; flex: none; filter: drop-shadow(0 2mm 4mm rgba(0,0,0,.25)); }
+  .cover .brand small { display: block; font-weight: 400; letter-spacing: .02em; font-size: 9.5pt; opacity: .85; margin-top: 1mm; }
+  .logo-row { display: flex; gap: 6mm; align-items: center; break-inside: avoid; }
+  .logo-row img { width: 26mm; height: 26mm; flex: none; }
   .cover h1 { color: #fff; font-size: 34pt; font-weight: 700; margin: 32mm 0 6mm; line-height: 1.15; }
   .cover .sub { font-size: 14pt; opacity: .92; max-width: 140mm; }
   .cover img { margin-top: 14mm; width: 100%; border-radius: 6mm; box-shadow: 0 10mm 24mm rgba(0,0,0,.35); }
@@ -100,18 +104,29 @@
 
 <!-- ================= BÌA ================= -->
 <section class="cover">
-  <div class="brand">LAB FOURT</div>
+  <div class="brand">
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <defs><linearGradient id="cg" x1="0.3" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#6FB6F2"/><stop offset="1" stop-color="#3E8FDB"/></linearGradient></defs>
+      <circle cx="24" cy="24" r="24" fill="url(#cg)"/>
+      <g transform="translate(24 24) scale(0.8) translate(-24 -24)">
+        <path d="M5 24C9.8 16.4 16.3 12.6 24 12.6S38.2 16.4 43 24C38.2 31.6 31.7 35.4 24 35.4S9.8 31.6 5 24Z" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round"/>
+        <path d="M24 16.6A7.4 7.4 0 1 1 18.4 28.9L16 30.4L17.3 27.1A7.4 7.4 0 0 1 24 16.6Z" fill="#fff"/>
+        <circle cx="24" cy="24" r="3.1" fill="#2F6FEB"/><circle cx="25.4" cy="22.6" r="1" fill="#fff"/>
+      </g>
+    </svg>
+    <div>SEELAB<small>Phòng thực hành tham vấn ảo</small></div>
+  </div>
   <h1>Hướng dẫn chạy bản demo<br>và kịch bản quay video</h1>
   <p class="sub">Dành cho người không chuyên về công nghệ: cài một lần, bấm đúp một tệp là web chạy hoàn chỉnh trên máy của bạn. Kèm kịch bản từng cảnh để quay video giới thiệu sản phẩm.</p>
-  <img src="anh/12-sv-phong-tham-van.jpg" alt="Phòng tham vấn 3D của Lab FourT">
-  <div class="meta"><span>Phòng thực hành tham vấn ảo</span><span>Phiên bản demo · 15/11/2026</span></div>
+  <img src="anh/12-sv-phong-tham-van.jpg" alt="Phòng tham vấn 3D của SEELAB">
+  <div class="meta"><span>Tài liệu bàn giao</span><span>Phiên bản demo · 27/11/2026</span></div>
 </section>
 
 <!-- ================= MỤC LỤC ================= -->
 <section>
   <h2>Nội dung</h2>
   <ul class="toc">
-    <li><b>1</b><span>Lab FourT là gì và bạn sẽ làm gì với tài liệu này</span></li>
+    <li><b>1</b><span>SEELAB là gì và bạn sẽ làm gì với tài liệu này</span></li>
     <li><b>2</b><span>Chuẩn bị máy tính (làm một lần duy nhất)</span></li>
     <li><b>3</b><span>Chạy web bằng một lần bấm đúp</span></li>
     <li><b>4</b><span>Tắt web, chạy lại và làm sạch dữ liệu</span></li>
@@ -126,7 +141,7 @@
     <span class="t">Tóm tắt trong 30 giây</span>
     <ol style="margin:0">
       <li>Cài <b>Docker Desktop</b> (mục 2, chỉ làm một lần).</li>
-      <li>Giải nén tệp <span class="file">LabFourT-demo.zip</span>.</li>
+      <li>Giải nén tệp <span class="file">SEELAB-demo.zip</span>.</li>
       <li>Bấm đúp <span class="file">CHAY-DEMO.bat</span>, chờ đến khi cửa sổ báo <b>XONG</b>. Trình duyệt tự mở web.</li>
       <li>Đăng nhập bằng tài khoản ở mục 3.4 và làm theo kịch bản ở mục 7.</li>
       <li>Dùng xong, bấm đúp <span class="file">DUNG-DEMO.bat</span> để tắt.</li>
@@ -136,8 +151,8 @@
 
 <!-- ================= 1 ================= -->
 <section class="chapter">
-  <h2>1. Lab FourT là gì</h2>
-  <p><b>Lab FourT</b> là website giúp sinh viên ngành tâm lý luyện kỹ năng tham vấn. Sinh viên bước vào một căn phòng 3D, trò chuyện với một <b>thân chủ do AI đóng vai</b> bằng cách gõ chữ hoặc nói qua micro. Thân chủ trả lời bằng chữ trên màn hình và thay đổi tư thế, cảm xúc theo cuộc trò chuyện. Kết thúc phiên, hệ thống tạo <b>báo cáo đánh giá sáu nhóm kỹ năng</b>, mỗi nhận xét đều dẫn lại đúng câu sinh viên đã nói.</p>
+  <h2>1. SEELAB là gì</h2>
+  <p><b>SEELAB</b> là website giúp sinh viên ngành tâm lý luyện kỹ năng tham vấn. Sinh viên bước vào một căn phòng 3D, trò chuyện với một <b>thân chủ do AI đóng vai</b> bằng cách gõ chữ hoặc nói qua micro. Thân chủ trả lời bằng chữ trên màn hình và thay đổi tư thế, cảm xúc theo cuộc trò chuyện. Kết thúc phiên, hệ thống tạo <b>báo cáo đánh giá sáu nhóm kỹ năng</b>, mỗi nhận xét đều dẫn lại đúng câu sinh viên đã nói.</p>
   <p>Web có ba vai trò:</p>
   <table>
     <tr><th style="width:24%">Vai trò</th><th>Làm được gì</th></tr>
@@ -145,6 +160,13 @@
     <tr><td><b>Giảng viên</b></td><td>Soạn ca mô phỏng, giao bài cho lớp, theo dõi tiến độ, đọc lại hội thoại, chấm và nhận xét bài của sinh viên, xem thống kê kỹ năng của lớp.</td></tr>
     <tr><td><b>Quản trị viên</b></td><td>Quản lý tài khoản và lớp, quản lý dữ liệu phiên, cấu hình hệ thống, xem trạng thái và nhật ký thao tác.</td></tr>
   </table>
+  <h3>Tên gọi và logo</h3>
+  <div class="logo-row">
+    <img src="../../apps/web/public/brand/seelab-mark.svg" alt="Logo SEELAB">
+    <p style="margin:0"><b>SEELAB</b> ghép từ <i>See</i> (nhìn thấy, thấu hiểu) và <i>Lab</i> (phòng thực hành). Logo là một <b>con mắt</b> có mống mắt hình <b>bong bóng lời nói</b>: người tham vấn nhìn thấy thân chủ qua chính cuộc trò chuyện. Logo xuất hiện ở góc trên trang công khai, trang đăng nhập, cột menu của mọi vai trò và trên tab trình duyệt.</p>
+  </div>
+  <p class="small muted">Tên dự án trước đây là Lab FourT. Một số tên kỹ thuật bên trong (ví dụ mật khẩu demo ở mục 3.4) vẫn giữ chữ "LabFourT"; bạn cứ dùng đúng như tài liệu ghi.</p>
+
   <h3>Bạn sẽ làm gì với tài liệu này</h3>
   <ul>
     <li><b>Mục 2 đến 4</b>: đưa web lên chạy trên máy của bạn. Không cần biết lập trình, chỉ cần làm đúng thứ tự.</li>
@@ -189,9 +211,9 @@
 
   <h3>2.3 Giải nén gói demo</h3>
   <ol class="steps">
-    <li>Chép tệp <span class="file">LabFourT-demo.zip</span> vào một thư mục dễ tìm, ví dụ <code>D:\</code> hoặc màn hình Desktop.</li>
+    <li>Chép tệp <span class="file">SEELAB-demo.zip</span> vào một thư mục dễ tìm, ví dụ <code>D:\</code> hoặc màn hình Desktop.</li>
     <li>Bấm chuột phải vào tệp, chọn <b>Extract All…</b> (Giải nén tất cả), rồi bấm <b>Extract</b>.</li>
-    <li>Mở thư mục <b>LabFourT-demo</b> vừa tạo. Bạn sẽ thấy các tệp <span class="file">CHAY-DEMO.bat</span>, <span class="file">DUNG-DEMO.bat</span>, <span class="file">XOA-DU-LIEU-DEMO.bat</span> và tài liệu này.</li>
+    <li>Mở thư mục <b>SEELAB-demo</b> vừa tạo. Bạn sẽ thấy các tệp <span class="file">CHAY-DEMO.bat</span>, <span class="file">DUNG-DEMO.bat</span>, <span class="file">XOA-DU-LIEU-DEMO.bat</span> và tài liệu này.</li>
   </ol>
   <div class="box danger">
     <span class="t">Đừng chạy ngay bên trong tệp zip</span>
@@ -203,7 +225,7 @@
 <section class="chapter">
   <h2>3. Chạy web bằng một lần bấm đúp</h2>
   <h3>3.1 Bấm đúp CHAY-DEMO.bat</h3>
-  <p>Trong thư mục <b>LabFourT-demo</b>, bấm đúp tệp <span class="file">CHAY-DEMO.bat</span>. Một cửa sổ chữ màu đen hiện ra và tự làm 6 bước:</p>
+  <p>Trong thư mục <b>SEELAB-demo</b>, bấm đúp tệp <span class="file">CHAY-DEMO.bat</span>. Một cửa sổ chữ màu đen hiện ra và tự làm 6 bước:</p>
   <table>
     <tr><th style="width:9%">Bước</th><th style="width:38%">Màn hình hiện</th><th>Ý nghĩa</th></tr>
     <tr><td>1/6</td><td>Kiểm tra Docker Desktop</td><td>Mở Docker Desktop nếu đang tắt (có thể chờ 1 đến 2 phút).</td></tr>
@@ -344,13 +366,13 @@
 
   <h3>Phần A. Mở đầu</h3>
   <div class="scene">
-    <div class="scene-head"><span class="n">Cảnh 1</span><h4>Trang công khai của Lab FourT</h4><span class="time">≈ 30 giây</span></div>
+    <div class="scene-head"><span class="n">Cảnh 1</span><h4>Trang công khai của SEELAB</h4><span class="time">≈ 30 giây</span></div>
     <div class="scene-body">
       <div>
         <h5>Thao tác</h5>
         <ol><li>Mở <code>localhost</code> (chưa đăng nhập).</li><li>Cuộn chuột chậm xuống để thấy các bài viết, rồi cuộn lại lên đầu.</li><li>Bấm nút <b>Đăng nhập</b> ở góc trên phải để hiện ba lựa chọn vai trò.</li></ol>
         <h5>Lời dẫn</h5>
-        <div class="say">"Đây là Lab FourT, phòng thực hành tham vấn ảo dành cho sinh viên tâm lý. Trang công khai chia sẻ bài viết về kỹ năng tham vấn. Người dùng đăng nhập theo ba vai trò: sinh viên, giảng viên và quản trị viên."</div>
+        <div class="say">"Đây là SEELAB, phòng thực hành tham vấn ảo dành cho sinh viên tâm lý. Trang công khai chia sẻ bài viết về kỹ năng tham vấn. Người dùng đăng nhập theo ba vai trò: sinh viên, giảng viên và quản trị viên."</div>
       </div>
       <figure><img src="anh/02-chon-vai-tro.jpg" alt=""></figure>
     </div>
@@ -519,9 +541,9 @@
         <h5>Thao tác</h5>
         <ol>
           <li>Ở trang báo cáo, bấm <b>Viết phản tư</b>.</li>
-          <li>Câu 1 gõ: <code style="white-space:normal">Em mở đầu tốt và dùng câu hỏi mở để thân chủ kể nhiều hơn.</code></li>
-          <li>Câu 2 gõ: <code style="white-space:normal">Lần sau em sẽ phản hồi cảm xúc rõ hơn và tóm tắt lại ý của thân chủ.</code></li>
-          <li>Bấm <b>Hoàn thành và nộp bài</b>. Trang báo đã nộp cho giảng viên.</li>
+          <li>Ô <b>Điều gì giúp thân chủ bắt đầu cởi mở hơn?</b> gõ: <code style="white-space:normal">Em mở đầu tốt và dùng câu hỏi mở để thân chủ kể nhiều hơn.</code></li>
+          <li>Ô <b>Mục tiêu luyện tập cho lần sau</b> gõ: <code style="white-space:normal">Lần sau em sẽ phản hồi cảm xúc rõ hơn và tóm tắt lại ý của thân chủ.</code></li>
+          <li>Bấm <b>Hoàn thành và nộp bài</b>. Trang hiện dòng <i>Đã nộp cho giảng viên</i>.</li>
         </ol>
         <h5>Lời dẫn</h5>
         <div class="say">"Sinh viên tự phản tư về phiên của mình rồi nộp bài cho giảng viên chỉ bằng một nút bấm."</div>
@@ -597,7 +619,7 @@
         <h5>Thao tác</h5>
         <ol><li>Bấm <b>Trang bài viết</b> ở cuối menu để quay về trang công khai.</li><li>Dừng hình 3 giây ở phần đầu trang.</li></ol>
         <h5>Lời dẫn</h5>
-        <div class="say">"Lab FourT: một căn phòng để luyện lắng nghe. Sinh viên được thực hành an toàn, nhận phản hồi có dẫn chứng; giảng viên theo dõi và đồng hành cùng từng sinh viên."</div>
+        <div class="say">"SEELAB: một căn phòng để luyện lắng nghe. Sinh viên được thực hành an toàn, nhận phản hồi có dẫn chứng; giảng viên theo dõi và đồng hành cùng từng sinh viên."</div>
       </div>
       <figure><img src="anh/01-trang-chu-blog.jpg" alt=""></figure>
     </div>
@@ -654,7 +676,7 @@
     3. Khi gặp chuyện khó, em có ai để tâm sự không?<br>
     4. Em nói em ngại làm phiền người thân. Em có thể kể thêm về điều đó không?<br>
     5. Không sao đâu, em cứ từ từ. Anh vẫn ở đây với em.<br><br>
-    <b>Phản tư (cảnh 13)</b><br>
+    <b>Phản tư (cảnh 13): dòng 1 vào ô câu hỏi, dòng 2 vào ô mục tiêu lần sau</b><br>
     Em mở đầu tốt và dùng câu hỏi mở để thân chủ kể nhiều hơn.<br>
     Lần sau em sẽ phản hồi cảm xúc rõ hơn và tóm tắt lại ý của thân chủ.<br><br>
     <b>Nhận xét của giảng viên (cảnh 15)</b><br>
@@ -668,8 +690,8 @@
   <h3>9.3 Chạy trên máy Mac</h3>
   <ol class="steps">
     <li>Cài <b>Docker Desktop for Mac</b> (chọn đúng loại chip Apple hoặc Intel) từ <code>docker.com/products/docker-desktop</code>, mở lên và chờ "Engine running".</li>
-    <li>Giải nén <span class="file">LabFourT-demo.zip</span> (bấm đúp vào tệp).</li>
-    <li>Mở ứng dụng <b>Terminal</b>, gõ <code>cd </code> (có dấu cách), kéo thư mục <b>LabFourT-demo</b> thả vào cửa sổ Terminal, bấm <span class="kbd">Enter</span>.</li>
+    <li>Giải nén <span class="file">SEELAB-demo.zip</span> (bấm đúp vào tệp).</li>
+    <li>Mở ứng dụng <b>Terminal</b>, gõ <code>cd </code> (có dấu cách), kéo thư mục <b>SEELAB-demo</b> thả vào cửa sổ Terminal, bấm <span class="kbd">Enter</span>.</li>
     <li>Gõ <code>bash chay-demo.command</code> rồi bấm <span class="kbd">Enter</span>. Các bước và tài khoản giống hệt bản Windows.</li>
     <li>Tắt: <code>bash dung-demo.command</code>. Xóa sạch dữ liệu: <code>bash dung-demo.command --xoa-du-lieu</code>.</li>
   </ol>

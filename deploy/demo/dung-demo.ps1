@@ -1,4 +1,4 @@
-﻿# Tắt bản demo Lab FourT (DUNG-DEMO.bat gọi tệp này). Dữ liệu vẫn được giữ cho lần chạy sau.
+﻿# Tắt bản demo SEELAB (DUNG-DEMO.bat gọi tệp này). Dữ liệu vẫn được giữ cho lần chạy sau.
 # Thêm tham số -XoaDuLieu để xóa sạch dữ liệu demo và bắt đầu lại từ đầu (XOA-DU-LIEU-DEMO.bat).
 # -KhongHoi bỏ bước hỏi xác nhận, dùng khi chạy tự động.
 param([switch]$XoaDuLieu, [switch]$KhongHoi)

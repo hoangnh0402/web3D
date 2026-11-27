@@ -1,4 +1,4 @@
-﻿# Chạy bản demo Lab FourT trên Windows bằng một lệnh (CHAY-DEMO.bat gọi tệp này).
+﻿# Chạy bản demo SEELAB trên Windows bằng một lệnh (CHAY-DEMO.bat gọi tệp này).
 # Các bước: kiểm tra Docker -> tạo cấu hình -> build và khởi động -> chờ sẵn sàng -> nạp dữ liệu demo -> mở trình duyệt.
 # Chạy lại bao nhiêu lần cũng được: dữ liệu đã có được giữ nguyên.
 
@@ -31,7 +31,7 @@ function Dc { & docker compose -p $Project -f $Compose --env-file $EnvFile @args
 function EngineUp { & docker info --format '{{.ServerVersion}}' *> $null; return ($LASTEXITCODE -eq 0) }
 
 Write-Host '==============================================' -ForegroundColor Cyan
-Write-Host '   LAB FOURT - KHỞI ĐỘNG BẢN DEMO' -ForegroundColor Cyan
+Write-Host '   SEELAB - KHỞI ĐỘNG BẢN DEMO' -ForegroundColor Cyan
 Write-Host '==============================================' -ForegroundColor Cyan
 Write-Host 'Lần đầu mất khoảng 5 đến 15 phút (tải và build). Những lần sau chỉ khoảng 1 phút.'
 Write-Host 'Đừng đóng cửa sổ này trong lúc chạy.'

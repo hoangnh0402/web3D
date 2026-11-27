@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Chạy bản demo Lab FourT trên macOS hoặc Linux bằng một lệnh:  bash chay-demo.command  (ở thư mục gốc)
+# Chạy bản demo SEELAB trên macOS hoặc Linux bằng một lệnh:  bash chay-demo.command  (ở thư mục gốc)
 # Cùng các bước với chay-demo.ps1 của Windows. Chạy lại bao nhiêu lần cũng được, dữ liệu được giữ.
 set -u
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -17,7 +17,7 @@ engine_up() { docker info >/dev/null 2>&1; }
 open_url() { if command -v open >/dev/null; then open "$1"; elif command -v xdg-open >/dev/null; then xdg-open "$1" >/dev/null 2>&1; fi; }
 
 echo '=============================================='
-echo '   LAB FOURT - KHỞI ĐỘNG BẢN DEMO'
+echo '   SEELAB - KHỞI ĐỘNG BẢN DEMO'
 echo '=============================================='
 echo 'Lần đầu mất khoảng 5 đến 15 phút (tải và build). Những lần sau chỉ khoảng 1 phút.'
 

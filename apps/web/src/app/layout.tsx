@@ -9,7 +9,7 @@ import './globals.css';
 import { Providers } from './providers';
 
 export const metadata: Metadata = {
-  title: { default: 'Lab FourT', template: '%s · Lab FourT' },
+  title: { default: 'SEELAB', template: '%s · SEELAB' },
   description: 'Phòng thực hành tham vấn ảo',
 };
 

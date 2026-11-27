@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { ArrowRight, ChevronDown, LogIn } from 'lucide-react';
 import { ROLE_LOGIN, ROLES } from '@lab-fourt/shared';
 import { PORTAL } from '@/components/role-portals';
-import { BrandMark } from '@/components/ui';
+import { BrandMark, BrandName } from '@/components/ui';
 import { landingFor, useMe } from '@/lib/auth';
 
 /** Đầu trang công khai: thương hiệu, liên kết mục, nút Đăng nhập mở ba lựa chọn vai trò */
@@ -34,16 +34,16 @@ export const PublicHeader = () => {
   return (
     <header className="pub-head">
       <div className="pub-head-in">
-        <Link href="/" className="pub-brand" aria-label="Lab FourT, trang chủ">
+        <Link href="/" className="pub-brand" aria-label="SEELAB, trang chủ">
           <BrandMark small />
           <span>
-            <b>LAB FOURT</b>
+            <BrandName />
             <small>Phòng thực hành tham vấn ảo</small>
           </span>
         </Link>
         <nav className="pub-nav" aria-label="Mục chính">
           <Link href="/#bai-viet">Bài viết</Link>
-          <Link href="/#gioi-thieu">Về Lab FourT</Link>
+          <Link href="/#gioi-thieu">Về SEELAB</Link>
         </nav>
         {me.data ? (
           <Link href={landingFor(me.data)} className="btn primary">

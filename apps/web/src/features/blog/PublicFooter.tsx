@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { ROLE_LOGIN } from '@lab-fourt/shared';
-import { BrandMark } from '@/components/ui';
+import { BrandMark, BrandName } from '@/components/ui';
 
 /** Chân trang công khai: nhắc đây là môi trường mô phỏng phục vụ học tập */
 export const PublicFooter = () => (
@@ -9,7 +9,7 @@ export const PublicFooter = () => (
       <div className="pub-brand">
         <BrandMark small />
         <span>
-          <b>LAB FOURT</b>
+          <BrandName />
           <small>Phòng thực hành tham vấn ảo</small>
         </span>
       </div>
