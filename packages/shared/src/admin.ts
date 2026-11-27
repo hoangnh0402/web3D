@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { USERNAME_MESSAGE, USERNAME_PATTERN } from './auth.js';
 import { roleSchema, type Role } from './roles.js';
 
 export type UserStatus = 'ACTIVE' | 'LOCKED' | 'DISABLED' | 'PENDING';
@@ -9,7 +10,7 @@ const username = z
   .trim()
   .min(3, 'Tên đăng nhập cần ít nhất 3 ký tự')
   .max(64)
-  .regex(/^[a-z0-9._-]+$/, 'Chỉ dùng chữ thường không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang');
+  .regex(USERNAME_PATTERN, USERNAME_MESSAGE);
 
 // ---------- Tài khoản (FR-USR-01, FR-USR-02, FR-AUTH-04) ----------
 

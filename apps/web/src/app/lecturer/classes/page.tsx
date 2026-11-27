@@ -1,8 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { AlertTriangle, Download, Info, Table2, UserMinus } from 'lucide-react';
-import { SKILL_LABELS, type ClassSkillStats } from '@lab-fourt/shared';
+import { AlertTriangle, Download, Info, KeyRound, Table2, UserMinus, UsersRound } from 'lucide-react';
+import { SKILL_LABELS, type BulkAddRow, type BulkAddStatus, type ClassSkillStats } from '@lab-fourt/shared';
 import { Modal } from '@/components/modal';
 import { Swap, swap } from '@/components/swap';
 import { Field, Notice, PageHead } from '@/components/ui';
@@ -125,15 +125,162 @@ const Stats = ({ classId }: { classId: string }) => {
   );
 };
 
-const Members = ({ classId }: { classId: string }) => {
+const BULK_LABEL: Record<BulkAddStatus, string> = {
+  CREATED: 'Đã cấp tài khoản mới',
+  ADDED: 'Đã thêm vào lớp',
+  ALREADY_IN_CLASS: 'Đã có trong lớp',
+  ERROR: 'Không thêm được',
+};
+
+/** Ô CSV: bọc ngoặc kép để họ tên có dấu phẩy không bị tách cột */
+const csvCell = (v: string) => `"${v.replace(/"/g, '""')}"`;
+
+/** Tải danh sách tài khoản vừa cấp để gửi cho sinh viên. Tạo tệp ngay trên trình duyệt, không gửi đi đâu. */
+const downloadIssued = (rows: BulkAddRow[], className: string) => {
+  const lines = [
+    ['Họ tên', 'Tên đăng nhập', 'Mật khẩu tạm'].map(csvCell).join(','),
+    ...rows
+      .filter((r) => r.temporaryPassword)
+      .map((r) => [r.fullName ?? '', r.username ?? '', r.temporaryPassword ?? ''].map(csvCell).join(',')),
+  ];
+  // BOM để Excel đọc đúng tiếng Việt
+  const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `tai-khoan-${className.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/[^a-z0-9]+/g, '-')}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+const BulkAdd = ({ classId, className, onClose }: { classId: string; className: string; onClose: () => void }) => {
+  const { bulk } = useClassMemberActions(classId);
+  const [text, setText] = useState('');
+  const result = bulk.data;
+  const created = result?.rows.filter((r) => r.status === 'CREATED') ?? [];
+  const count = (s: BulkAddStatus) => result?.rows.filter((r) => r.status === s).length ?? 0;
+  return (
+    <Modal
+      title="Thêm nhiều sinh viên"
+      onClose={onClose}
+      footer={
+        result ? (
+          <>
+            {!!created.length && (
+              <button type="button" className="btn secondary" onClick={() => downloadIssued(result.rows, className)}>
+                <Download size={15} aria-hidden />
+                Tải danh sách tài khoản
+              </button>
+            )}
+            <button type="button" className="btn primary" onClick={onClose}>
+              Xong
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="btn secondary" onClick={onClose}>
+              Hủy
+            </button>
+            <button type="button" className="btn primary" disabled={!text.trim() || bulk.isPending} onClick={() => bulk.mutate(text)}>
+              {bulk.isPending ? 'Đang thêm...' : 'Thêm vào lớp'}
+            </button>
+          </>
+        )
+      }
+    >
+      {!result ? (
+        <div className="stack">
+          <p className="small">
+            Mỗi dòng một sinh viên: <code>email, họ tên</code>. Có thể dán thẳng hai cột từ Excel. Email chưa có tài khoản sẽ được cấp tài khoản
+            sinh viên mới, tên đăng nhập là chính email đó. Sinh viên đã có tài khoản thì ghi email hoặc tên đăng nhập.
+          </p>
+          <Field id="bulk-students" label="Danh sách sinh viên">
+            <textarea
+              id="bulk-students"
+              className="textarea"
+              rows={8}
+              placeholder={'an.nguyen@sv.edu.vn, Nguyễn Văn An\nbinh.tran@sv.edu.vn, Trần Thị Bình'}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+            />
+          </Field>
+          {bulk.error && (
+            <Notice tone="danger" icon={AlertTriangle}>
+              {bulk.error instanceof ApiRequestError ? bulk.error.message : 'Thao tác chưa thành công, hãy thử lại.'}
+            </Notice>
+          )}
+        </div>
+      ) : (
+        <div className="stack">
+          <p className="small">
+            Cấp mới {count('CREATED')}, thêm vào lớp {count('ADDED')}, đã có sẵn {count('ALREADY_IN_CLASS')}, lỗi {count('ERROR')}.
+          </p>
+          {!!created.length && (
+            <Notice tone="warn" icon={KeyRound}>
+              Mật khẩu tạm chỉ hiện một lần. Hãy bấm <b style={{ fontWeight: 500 }}>Tải danh sách tài khoản</b> rồi gửi cho sinh viên. Sinh viên
+              phải đổi mật khẩu ở lần đăng nhập đầu.
+            </Notice>
+          )}
+          <div className="table-wrap">
+            <table className="t">
+              <thead>
+                <tr>
+                  <th scope="col">Dòng</th>
+                  <th scope="col">Sinh viên</th>
+                  <th scope="col">Kết quả</th>
+                  <th scope="col">Mật khẩu tạm</th>
+                </tr>
+              </thead>
+              <tbody>
+                {result.rows.map((r) => (
+                  <tr key={r.line}>
+                    <td className="num">{r.line}</td>
+                    <td>
+                      {r.fullName && <div>{r.fullName}</div>}
+                      <div className="small muted">{r.username ?? r.input}</div>
+                    </td>
+                    <td>
+                      <div style={r.status === 'ERROR' ? { color: 'var(--danger)' } : undefined}>{BULK_LABEL[r.status]}</div>
+                      {r.message && <div className="small muted">{r.message}</div>}
+                    </td>
+                    <td>{r.temporaryPassword ? <code>{r.temporaryPassword}</code> : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </Modal>
+  );
+};
+
+const Members = ({ classId, className }: { classId: string; className: string }) => {
   const members = useClassMembers(classId);
   const { add, remove } = useClassMemberActions(classId);
   const [username, setUsername] = useState('');
   const [confirm, setConfirm] = useState<{ userId: string; fullName: string } | null>(null);
+  const [bulkOpen, setBulkOpen] = useState(false);
   const error = add.error ?? remove.error;
   return (
     <section className="panel stack">
-      <h2>Sinh viên trong lớp</h2>
+      <div className="panel-head">
+        <h2>Sinh viên trong lớp</h2>
+        <button type="button" className="btn secondary sm" onClick={() => setBulkOpen(true)}>
+          <UsersRound size={15} aria-hidden />
+          Thêm nhiều sinh viên
+        </button>
+      </div>
+      {bulkOpen && (
+        <BulkAdd
+          classId={classId}
+          className={className}
+          onClose={() => {
+            setBulkOpen(false);
+            void members.refetch();
+          }}
+        />
+      )}
       <form
         className="row"
         onSubmit={(e) => {
@@ -142,7 +289,7 @@ const Members = ({ classId }: { classId: string }) => {
         }}
       >
         <div className="grow">
-          <Field id="add-student" label="Thêm sinh viên theo tên đăng nhập">
+          <Field id="add-student" label="Thêm một sinh viên theo tên đăng nhập">
             <input id="add-student" className="input" value={username} onChange={(e) => setUsername(e.target.value)} />
           </Field>
         </div>
@@ -227,7 +374,7 @@ export default function ClassesPage() {
       {classId && (
         <Swap id={classId}>
           <Stats key={`s-${classId}`} classId={classId} />
-          <Members key={`m-${classId}`} classId={classId} />
+          <Members key={`m-${classId}`} classId={classId} className={classes.data?.find((c) => c.id === classId)?.name ?? 'lop'} />
         </Swap>
       )}
     </>

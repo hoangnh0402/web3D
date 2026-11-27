@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   AssignmentProgress,
+  BulkAddResult,
   ClassMember,
   ClassSkillStats,
   CreateAssignmentInput,
@@ -108,6 +109,13 @@ export const useClassMemberActions = (classId: string) => {
     remove: useMutation({
       mutationFn: (userId: string) => api<void>(`/lecturer/classes/${classId}/students/${userId}`, { method: 'DELETE' }),
       onSuccess: refresh,
+    }),
+    bulk: useMutation({
+      mutationFn: (text: string) => api<BulkAddResult>(`/lecturer/classes/${classId}/students/bulk`, { method: 'POST', body: { text } }),
+      onSuccess: (data) => {
+        qc.setQueryData(['lecturer', 'classes', classId, 'students'], data.members);
+        refresh();
+      },
     }),
   };
 };

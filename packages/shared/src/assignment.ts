@@ -43,6 +43,37 @@ export type ReviewInput = z.input<typeof reviewSchema>;
 /** Giảng viên thêm sinh viên vào lớp mình phụ trách bằng tên đăng nhập (FR-USR-04) */
 export const addStudentSchema = z.object({ username: z.string().trim().min(1, 'Nhập tên đăng nhập của sinh viên').max(64) });
 
+/** Giới hạn số dòng mỗi lần thêm hàng loạt, đủ cho một lớp lớn */
+export const BULK_STUDENTS_MAX = 200;
+
+/**
+ * Giảng viên dán danh sách sinh viên vào lớp mình phụ trách, mỗi dòng một người.
+ * Dòng có email: chưa có tài khoản thì cấp mới (tên đăng nhập là email), có rồi thì thêm vào lớp.
+ * Dòng không có email: coi là tên đăng nhập của sinh viên đã có tài khoản.
+ * Họ tên ghi cùng dòng, cách bởi dấu phẩy, chấm phẩy hoặc tab (dán thẳng từ Excel được).
+ */
+export const bulkAddStudentsSchema = z.object({ text: z.string().trim().min(1, 'Dán danh sách sinh viên, mỗi dòng một người').max(50_000) });
+export type BulkAddStudentsInput = z.infer<typeof bulkAddStudentsSchema>;
+
+export type BulkAddStatus = 'CREATED' | 'ADDED' | 'ALREADY_IN_CLASS' | 'ERROR';
+
+export interface BulkAddRow {
+  line: number;
+  /** Nội dung dòng người dùng đã dán, để đối chiếu khi có lỗi */
+  input: string;
+  status: BulkAddStatus;
+  username: string | null;
+  fullName: string | null;
+  /** Chỉ có khi vừa cấp tài khoản mới; hiện một lần */
+  temporaryPassword: string | null;
+  message: string | null;
+}
+
+export interface BulkAddResult {
+  rows: BulkAddRow[];
+  members: ClassMember[];
+}
+
 /** Bài được giao, nhìn từ phía sinh viên (FR-ASG-02) */
 export interface MyAssignment {
   id: string;

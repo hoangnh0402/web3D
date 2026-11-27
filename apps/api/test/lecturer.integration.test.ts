@@ -139,6 +139,45 @@ describe.skipIf(!TEST_DB)('Giao bài và giảng viên (tích hợp)', () => {
     await otherLecturer.post(`/api/lecturer/classes/${classId}/students`).set(CSRF).send({ username: 'sv_lec_moi' }).expect(403);
   });
 
+  it('giảng viên dán danh sách email để cấp tài khoản và thêm cả lớp một lần', async () => {
+    // Lớp riêng để không ảnh hưởng tiến độ và báo cáo của lớp A ở các bài sau
+    const gv = await prisma.user.findUniqueOrThrow({ where: { username: 'gv_lec' } });
+    const { id: classId } = await prisma.class.create({
+      data: {
+        name: 'Lớp nhập hàng loạt',
+        members: { create: [{ userId: gv.id, memberRole: 'LECTURER' }, { userId: studentId, memberRole: 'STUDENT' }] },
+      },
+    });
+    const email = `sv.moi.${Date.now()}@sv.example.edu.vn`;
+    const text = [
+      `${email.toUpperCase()}, Nguyễn Văn An`,
+      'sv_lec_moi',
+      'sv_lec',
+      `${email}, Trùng dòng`,
+      'gv_lec2',
+      'khong-co-ai',
+      'sai@@email',
+    ].join('\r\n');
+    const res = await lecturer.post(`/api/lecturer/classes/${classId}/students/bulk`).set(CSRF).send({ text }).expect(200);
+    const rows: { line: number; status: string; username: string | null; fullName: string | null; temporaryPassword: string | null }[] =
+      res.body.rows;
+    expect(rows.map((r) => r.status)).toEqual(['CREATED', 'ADDED', 'ALREADY_IN_CLASS', 'ERROR', 'ERROR', 'ERROR', 'ERROR']);
+    expect(rows[0]).toMatchObject({ username: email, fullName: 'Nguyễn Văn An' });
+    expect(rows[0]!.temporaryPassword).toMatch(/^[A-Za-z0-9]{11}$/);
+    expect(res.body.members.map((m: { username: string }) => m.username)).toEqual(expect.arrayContaining([email, 'sv_lec_moi', 'sv_lec']));
+
+    // Sinh viên đăng nhập bằng email (không phân biệt hoa thường) với mật khẩu tạm, bị buộc đổi mật khẩu
+    const created = await prisma.user.findUniqueOrThrow({ where: { username: email } });
+    expect(created).toMatchObject({ role: 'STUDENT', mustChangePassword: true });
+    const { res: loginRes } = await login(app, email.toUpperCase(), rows[0]!.temporaryPassword!);
+    expect(loginRes.status).toBe(200);
+
+    // Không quản lý lớp thì không được thêm
+    await otherLecturer.post(`/api/lecturer/classes/${classId}/students/bulk`).set(CSRF).send({ text: 'x@y.vn' }).expect(403);
+    await student.post(`/api/lecturer/classes/${classId}/students/bulk`).set(CSRF).send({ text: 'x@y.vn' }).expect(403);
+    expect(await prisma.user.findUnique({ where: { username: 'x@y.vn' } })).toBeNull();
+  });
+
   it('xuất báo cáo tổng hợp trong phạm vi, có ghi nhật ký, không chứa nội dung hội thoại (FR-LEC-06)', async () => {
     const res = await lecturer.get(`/api/lecturer/assignments/${assignmentId}/export`).expect(200);
     expect(res.headers['content-type']).toContain('text/csv');

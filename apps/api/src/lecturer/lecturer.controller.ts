@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import { ApiTags } from '@nestjs/swagger';
 import {
   addStudentSchema,
+  bulkAddStudentsSchema,
   assignmentStatusSchema,
   createAssignmentSchema,
   reviewSchema,
@@ -70,6 +71,17 @@ export class LecturerController {
     @Body(new ZodValidationPipe(addStudentSchema)) body: { username: string },
   ) {
     return this.lecturer.addStudent(user.id, id, body.username);
+  }
+
+  /** Thêm nhiều sinh viên, cấp tài khoản theo email nếu chưa có */
+  @Post('classes/:id/students/bulk')
+  @HttpCode(200)
+  bulkAddStudents(
+    @Param('id', uuid) id: string,
+    @CurrentUser() user: SessionUser,
+    @Body(new ZodValidationPipe(bulkAddStudentsSchema)) body: { text: string },
+  ) {
+    return this.lecturer.bulkAddStudents(user.id, id, body.text);
   }
 
   @Delete('classes/:id/students/:userId')

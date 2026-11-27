@@ -5,7 +5,8 @@ import { roleSchema } from './roles.js';
 export const PASSWORD_MIN_LENGTH = 8;
 
 export const loginSchema = z.object({
-  username: z.string().trim().min(1, 'Vui lòng nhập tên đăng nhập').max(64),
+  // Tên đăng nhập luôn là chữ thường, nên gõ email có chữ hoa vẫn đăng nhập được
+  username: z.string().trim().toLowerCase().min(1, 'Vui lòng nhập tên đăng nhập').max(64),
   password: z.string().min(1, 'Vui lòng nhập mật khẩu').max(256),
   /** Ghi nhớ đăng nhập: phiên giữ theo số ngày ở trang Cấu hình, không thì hết khi đóng trình duyệt */
   remember: z.boolean().optional(),
@@ -37,14 +38,19 @@ export const changePasswordSchema = z
   });
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
-/** Tên đăng nhập: chữ thường không dấu, số, dấu chấm, gạch dưới, gạch ngang */
+/**
+ * Tên đăng nhập: chữ thường không dấu, số, dấu chấm, gạch dưới, gạch ngang.
+ * Cũng nhận một địa chỉ email, vì giảng viên cấp tài khoản cho sinh viên theo email.
+ */
+export const USERNAME_PATTERN = /^[a-z0-9._-]+(@[a-z0-9-]+(\.[a-z0-9-]+)+)?$/;
+export const USERNAME_MESSAGE = 'Chỉ dùng chữ thường không dấu, số, dấu chấm, gạch dưới, gạch ngang, hoặc một địa chỉ email';
 export const usernameSchema = z
   .string()
   .trim()
   .toLowerCase()
   .min(3, 'Tên đăng nhập cần ít nhất 3 ký tự')
   .max(64)
-  .regex(/^[a-z0-9._-]+$/, 'Chỉ dùng chữ thường không dấu, số, dấu chấm, gạch dưới hoặc gạch ngang');
+  .regex(USERNAME_PATTERN, USERNAME_MESSAGE);
 
 /** Tự đăng ký tài khoản sinh viên, chờ quản trị viên duyệt (D-12) */
 export const registerSchema = z
