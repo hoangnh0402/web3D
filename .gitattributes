@@ -7,3 +7,8 @@ Dockerfile text eol=lf
 # Script chạy demo: .command phải xuống dòng kiểu LF (bash), .bat phải CRLF (cmd của Windows)
 *.command text eol=lf
 *.bat text eol=crlf
+# Tệp nhị phân: không đổi xuống dòng (PDF logo có đoạn giống văn bản nên git dễ nhận nhầm)
+*.pdf binary
+*.png binary
+*.jpg binary
+*.docx binary
