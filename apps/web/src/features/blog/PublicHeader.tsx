@@ -35,9 +35,9 @@ export const PublicHeader = () => {
     <header className="pub-head">
       <div className="pub-head-in">
         <Link href="/" className="pub-brand" aria-label="SEELAB, trang chủ">
-          <BrandMark small />
+          <BrandMark small size={34} />
           <span>
-            <BrandName />
+            <BrandName height={20} />
             <small>Phòng thực hành tham vấn ảo</small>
           </span>
         </Link>

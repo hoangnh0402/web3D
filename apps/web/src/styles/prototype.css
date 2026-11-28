@@ -49,13 +49,14 @@ a { color: var(--navy-700); }
 .shell { position: relative; display: grid; grid-template-columns: 264px minmax(0, 1fr); height: 100%; }
 .side { position: relative; z-index: 2; background: rgba(255, 255, 255, .88); backdrop-filter: blur(16px); border-right: 1px solid var(--line); color: var(--ink-2); display: flex; flex-direction: column; padding: 30px 16px 18px; gap: 26px; min-height: 0; overflow-y: auto; view-transition-name: side; box-shadow: 6px 0 28px rgba(40, 80, 170, .08); }
 .brand { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
-.brand-mark { width: 84px; height: 84px; border-radius: 50%; background: linear-gradient(160deg, #6FB6F2, #3E8FDB); display: grid; place-items: center; color: #fff; box-shadow: 0 0 0 6px rgba(91, 168, 236, .16), 0 12px 24px rgba(47, 111, 235, .28); animation: float 6s ease-in-out infinite; }
-.brand-mark.sm { width: 36px; height: 36px; box-shadow: none; animation: none; }
-.brand b { font: 700 19px/1 var(--font); letter-spacing: .14em; color: var(--navy); }
-.brand small { display: block; color: var(--ink-3); font-size: 12px; margin-top: 4px; letter-spacing: .02em; }
-.brand-mark svg { display: block; }
-/* Chữ SEELAB: SEE giữ màu chữ thương hiệu, LAB sáng hơn một bậc */
-.brand-name span { color: var(--navy-700); }
+.brand-mark { width: 88px; height: 88px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff 55%, #EAF3FF); display: grid; place-items: center; box-shadow: 0 0 0 6px rgba(91, 168, 236, .16), 0 12px 24px rgba(47, 111, 235, .22); animation: float 6s ease-in-out infinite; }
+.brand-mark.sm { width: auto; height: auto; background: none; border-radius: 0; box-shadow: none; animation: none; }
+.brand-mark img { display: block; }
+.brand small { display: block; color: var(--ink-3); font-size: 12px; margin-top: 6px; letter-spacing: .02em; }
+/* Chữ "seelab" là ảnh theo logo gốc */
+.brand-name { display: block; line-height: 0; }
+.brand-name img { display: block; height: auto; }
+.brand .brand-name img { margin-inline: auto; }
 @keyframes float { 50% { transform: translateY(-4px); } }
 .nav { position: relative; display: flex; flex-direction: column; gap: 4px; }
 .nav button { all: unset; box-sizing: border-box; position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 12px; color: var(--ink-2); cursor: pointer; font-size: 16px; font-weight: 500; transition: color .25s, transform .25s var(--ease); }
@@ -254,16 +255,35 @@ table.t .act { text-align: right; white-space: nowrap; }
 /* ---------- Đăng nhập ---------- */
 .login { position: relative; min-height: 100%; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: stretch; align-content: center; max-width: 1240px; margin-inline: auto; gap: 40px; padding: 40px max(40px, env(safe-area-inset-right, 0px)) 40px max(40px, env(safe-area-inset-left, 0px)); }
 .login > :not(.leaves) { position: relative; z-index: 1; }
-.login-art { border-radius: 28px; overflow: hidden; min-height: 520px; background: center 30% / cover no-repeat var(--navy-950); position: relative; display: flex; align-items: flex-end; padding: 34px; color: #fff; box-shadow: var(--shadow-lg), 0 0 0 1px rgba(255, 255, 255, .2); animation: rise .9s var(--ease) both; }
-.login-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(13, 23, 72, 0) 40%, rgba(13, 23, 72, .88) 100%); }
-.login-art > div { position: relative; z-index: 1; max-width: 46ch; }
-.login-art h1 { color: #fff; font-size: clamp(28px, 3.2vw, 40px); }
-.login-art p { color: #D4E3FF; margin-top: 10px; font-size: 16px; }
+/* Bảng thương hiệu: biểu tượng lớn trong vầng sáng, sóng lan toả như đang lắng nghe, thẻ kỹ năng bay quanh */
+.login-art { border-radius: 28px; overflow: hidden; min-height: 560px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding: 40px 34px; text-align: center; color: var(--ink);
+  background: radial-gradient(55% 45% at 50% 34%, rgba(111, 182, 242, .38), transparent 72%), radial-gradient(40% 35% at 100% 100%, rgba(150, 235, 220, .32), transparent 70%), radial-gradient(35% 30% at 0% 0%, rgba(140, 210, 255, .35), transparent 70%), linear-gradient(165deg, #FFFFFF 0%, #EEF5FF 55%, #DCEAFF 100%);
+  border: 1.5px solid #CFE0FF; box-shadow: var(--shadow-lg), 0 0 0 6px rgba(91, 168, 236, .1); animation: rise .9s var(--ease) both; }
+/* Lưới chấm rất mờ tạo chiều sâu, nhạt dần ra mép */
+.login-art::before { content: ''; position: absolute; inset: 0; background: radial-gradient(rgba(47, 111, 235, .16) 1.2px, transparent 1.6px) 0 0 / 22px 22px; -webkit-mask-image: radial-gradient(70% 60% at 50% 38%, #000, transparent 75%); mask-image: radial-gradient(70% 60% at 50% 38%, #000, transparent 75%); pointer-events: none; }
+.login-art > * { position: relative; z-index: 1; }
+.login-stage { position: relative; width: 100%; height: 300px; display: grid; place-items: center; }
+.login-stage > * { grid-area: 1 / 1; }
+.login-halo { width: 236px; height: 236px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 50% 40%, #fff 58%, #E4EFFF); box-shadow: 0 0 0 10px rgba(255, 255, 255, .55), 0 0 0 11.5px rgba(77, 142, 247, .18), 0 26px 50px rgba(31, 91, 224, .22); animation: float 6s ease-in-out infinite; }
+.login-halo .brand-mark { width: auto; height: auto; background: none; box-shadow: none; animation: none; border-radius: 0; }
+.login-halo img { transform: translate(-3px, 2px); }
+.login-ripple { width: 236px; height: 236px; border-radius: 50%; border: 2px solid rgba(77, 142, 247, .45); opacity: 0; animation: ripple 6s var(--ease) infinite; }
+.login-ripple:nth-child(2) { animation-delay: 2s; }
+.login-ripple:nth-child(3) { animation-delay: 4s; }
+@keyframes ripple { 0% { transform: scale(1); opacity: .85; } 100% { transform: scale(1.75); opacity: 0; } }
+.login-chip { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px 8px 11px; border-radius: 999px 999px 999px 6px; background: rgba(255, 255, 255, .92); color: var(--navy-900); font-size: 13px; font-weight: 600; white-space: nowrap; box-shadow: 0 10px 24px rgba(31, 91, 224, .16), inset 0 0 0 1.5px #D6E3F8; backdrop-filter: blur(8px); animation: bob 5s ease-in-out infinite; }
+.login-chip svg { color: var(--navy-700); flex: none; }
+.login-chip.c1 { align-self: start; justify-self: start; margin: 26px 0 0 4%; }
+.login-chip.c2 { align-self: center; justify-self: end; margin: -40px 2% 0 0; border-radius: 999px 999px 6px 999px; animation-delay: -1.7s; }
+.login-chip.c3 { align-self: end; justify-self: start; margin: 0 0 18px 10%; animation-delay: -3.3s; }
+@keyframes bob { 50% { transform: translateY(-7px); } }
+.login-copy { max-width: 46ch; display: flex; flex-direction: column; align-items: center; }
+.login-copy .brand-name img { width: auto; height: 46px; }
+.login-tag { margin-top: 8px; color: var(--ink-3); font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; }
+.login-copy h1 { margin-top: 18px; color: var(--navy-900); font-size: clamp(24px, 2.6vw, 32px); }
+.login-copy p { margin-top: 8px; color: var(--ink-2); font-size: 15.5px; text-wrap: pretty; }
 .login-form { display: flex; justify-content: center; align-items: stretch; }
 .login-form > div { width: min(440px, 100%); display: flex; flex-direction: column; justify-content: center; gap: 18px; background: var(--card-solid); border: 1.5px solid #CFE0FF; border-radius: 26px; padding: 32px; box-shadow: 0 0 0 6px rgba(91, 168, 236, .14), var(--shadow-lg); animation: rise .9s .12s var(--ease) both; }
-.login-form .brand { flex-direction: row; text-align: left; }
-.login-form .brand b { color: var(--navy); }
-.login-form .brand small { color: var(--ink-3); }
 .role-quick { display: grid; gap: 8px; }
 .role-quick :is(button, a) { all: unset; color: var(--ink); box-sizing: border-box; display: flex; gap: 12px; align-items: center; padding: 11px 14px; border-radius: 14px; background: var(--card-3); box-shadow: inset 0 0 0 1.5px var(--line); cursor: pointer; transition: transform .25s var(--spring), box-shadow .25s, background .25s; }
 .role-quick :is(button, a) svg { color: var(--navy); }
@@ -451,7 +471,13 @@ ul.clean { margin: 0; padding-left: 18px; display: flex; flex-direction: column;
   .hero-card { grid-template-columns: minmax(0, 1fr); padding: 22px; justify-items: start; }
   .hero-card .gauge { justify-self: center; }
   .login { grid-template-columns: minmax(0, 1fr); padding: 20px max(16px, env(safe-area-inset-left, 0px)); gap: 20px; }
-  .login-art { min-height: 220px; padding: 22px; }
+  .login-art { min-height: 0; padding: 30px 20px 24px; gap: 14px; }
+  .login-stage { height: 170px; }
+  .login-halo, .login-ripple { width: 140px; height: 140px; }
+  .login-halo img { width: 100px; height: auto; transform: translate(-2px, 1px); }
+  .login-chip { display: none; }
+  .login-copy .brand-name img { height: 34px; }
+  .login-copy h1 { margin-top: 12px; font-size: 22px; }
   .editor { grid-template-columns: minmax(0, 1fr); }
   .steps { flex-direction: row; overflow-x: auto; }
   .steps button { white-space: nowrap; }

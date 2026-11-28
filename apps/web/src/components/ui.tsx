@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import Image from 'next/image';
 import type { LucideIcon } from 'lucide-react';
 
 /** Thành phần chuyển từ prototype (docs/design/UI/prototype/src/ui.tsx), dùng chung lớp CSS của prototype */
@@ -44,35 +45,33 @@ export const Notice = ({
   </div>
 );
 
+/** Kích thước gốc của ảnh thương hiệu trong public/brand, tách từ knowledge_base/seelab_*.pdf */
+const MARK = { src: '/brand/seelab-mark.png', w: 599, h: 562 };
+const WORDMARK = { src: '/brand/seelab-wordmark.png', w: 878, h: 217 };
+
 /**
- * Biểu tượng SEELAB: con mắt ("See", nhìn thấy và thấu hiểu thân chủ) có mống mắt là bong bóng lời nói
- * (cuộc trò chuyện tham vấn). Nét trắng trên nền tròn gradient xanh của .brand-mark.
- * Giữ khớp với public/brand/seelab-mark.svg và app/icon.svg.
+ * Biểu tượng SEELAB: chữ S tạo từ con mắt ("See", nhìn thấy và thấu hiểu thân chủ), bong bóng lời nói
+ * (cuộc trò chuyện tham vấn) và sóng âm (lắng nghe). Bản lớn đặt trong đĩa trắng, bản nhỏ đứng trơn.
  */
-export const SeelabGlyph = ({ size }: { size: number }) => (
-  <svg width={size} height={size} viewBox="0 0 48 48" fill="none" aria-hidden focusable="false">
-    <path
-      d="M5 24C9.8 16.4 16.3 12.6 24 12.6S38.2 16.4 43 24C38.2 31.6 31.7 35.4 24 35.4S9.8 31.6 5 24Z"
-      stroke="#fff"
-      strokeWidth="3.2"
-      strokeLinejoin="round"
-    />
-    <path d="M24 16.6A7.4 7.4 0 1 1 18.4 28.9L16 30.4L17.3 27.1A7.4 7.4 0 0 1 24 16.6Z" fill="#fff" />
-    <circle cx="24" cy="24" r="3.1" fill="#2F6FEB" />
-    <circle cx="25.4" cy="22.6" r="1" fill="#fff" />
-  </svg>
-);
+export const BrandMark = ({ small, size, priority }: { small?: boolean; size?: number; priority?: boolean }) => {
+  const w = size ?? (small ? 36 : 60);
+  return (
+    <span className={`brand-mark ${small ? 'sm' : ''}`} aria-hidden>
+      <Image src={MARK.src} alt="" width={w} height={Math.round((w * MARK.h) / MARK.w)} priority={priority} />
+    </span>
+  );
+};
 
-export const BrandMark = ({ small }: { small?: boolean }) => (
-  <span className={`brand-mark ${small ? 'sm' : ''}`} aria-hidden>
-    <SeelabGlyph size={small ? 26 : 56} />
-  </span>
-);
-
-/** Chữ thương hiệu: SEE đậm màu xanh đậm, LAB xanh sáng hơn */
-export const BrandName = () => (
+/** Chữ "seelab" theo logo gốc. Người dùng trình đọc màn hình nghe "SEELAB". */
+export const BrandName = ({ height = 22, priority }: { height?: number; priority?: boolean }) => (
   <b className="brand-name">
-    SEE<span>LAB</span>
+    <Image
+      src={WORDMARK.src}
+      alt="SEELAB"
+      width={Math.round((height * WORDMARK.w) / WORDMARK.h)}
+      height={height}
+      priority={priority}
+    />
   </b>
 );
 

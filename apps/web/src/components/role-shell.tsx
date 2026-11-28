@@ -106,7 +106,7 @@ export const RoleShell = ({ roles, nav, children }: { roles: Role[]; nav: NavIte
         <div className="brand">
           <BrandMark />
           <div>
-            <BrandName />
+            <BrandName height={26} />
             <small>Phòng thực hành tham vấn ảo</small>
           </div>
         </div>

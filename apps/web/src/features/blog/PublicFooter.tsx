@@ -7,9 +7,9 @@ export const PublicFooter = () => (
   <footer className="pub-foot">
     <div className="pub-foot-in">
       <div className="pub-brand">
-        <BrandMark small />
+        <BrandMark small size={34} />
         <span>
-          <BrandName />
+          <BrandName height={20} />
           <small>Phòng thực hành tham vấn ảo</small>
         </span>
       </div>

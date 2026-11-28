@@ -59,9 +59,6 @@
 }
 .pub-brand b {
   display: block;
-  font: 700 15px/1 var(--font);
-  letter-spacing: 0.14em;
-  color: var(--navy);
 }
 .pub-brand small {
   display: block;
