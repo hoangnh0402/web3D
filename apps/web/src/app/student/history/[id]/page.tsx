@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { use } from 'react';
-import { AlertTriangle, FileText, Info, PencilLine } from 'lucide-react';
+import { AlertTriangle, FileText, Info, PencilLine, TableProperties } from 'lucide-react';
 import { SKILL_LABELS } from '@lab-fourt/shared';
 import { Meter } from '@/components/meter';
 import { Notice, PageHead } from '@/components/ui';
@@ -40,10 +40,16 @@ export default function ReportPage({ params }: { params: Promise<{ id: string }>
     </Link>
   );
   const transcriptLink = (
-    <Link className="btn secondary" href={`/student/history/${id}/transcript`}>
-      <FileText size={17} aria-hidden />
-      Xem transcript
-    </Link>
+    <>
+      <Link className="btn secondary" href={`/student/history/${id}/barem`}>
+        <TableProperties size={17} aria-hidden />
+        Xem chi tiết barem
+      </Link>
+      <Link className="btn secondary" href={`/student/history/${id}/transcript`}>
+        <FileText size={17} aria-hidden />
+        Xem transcript
+      </Link>
+    </>
   );
 
   if (r.status === 'PENDING' || r.status === 'PROCESSING') {

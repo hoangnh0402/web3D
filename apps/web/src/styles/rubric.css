@@ -1,0 +1,79 @@
+/* ---------- Chi tiết chấm điểm theo barem: bảng Markdown của AI và barem gốc ---------- */
+.rubric-anchor { scroll-margin-top: 24px; }
+.rubric-part { font-size: 22px; display: flex; align-items: center; gap: 10px; }
+.rubric-part::after { content: ''; flex: 1; height: 1.5px; background: linear-gradient(90deg, var(--line-strong), transparent); }
+.rubric-h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.rubric-h2 svg { flex: none; }
+.chips a.chip { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; }
+
+/* Bảng: chữ dài được xuống dòng, cuộn ngang trên màn hình hẹp */
+.md-table-wrap { overflow-x: auto; border-radius: 14px; box-shadow: inset 0 0 0 1px var(--line); background: rgba(255, 255, 255, .55); }
+.md-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.5; }
+.md-table th { text-align: left; font-weight: 600; font-size: 12.5px; color: var(--ink-2); background: var(--card-2); padding: 11px 14px; white-space: nowrap; border-bottom: 1px solid var(--line-strong); }
+.md-table td { padding: 12px 14px; border-bottom: 1px solid rgba(186, 204, 235, .6); vertical-align: top; }
+.md-table td.wide { min-width: 240px; }
+.md-table td.name { min-width: 150px; }
+.md-table tbody tr:last-child td { border-bottom: 0; }
+.md-table tbody tr:nth-child(even) { background: rgba(246, 249, 255, .7); }
+.md-table tbody tr:hover { background: rgba(227, 237, 253, .6); }
+.md-table tr.total td { font-weight: 700; color: var(--navy-900); background: var(--card-2); }
+.md-table strong, .md-table b { font-weight: 600; color: var(--navy-900); }
+.md-table code { font-size: 12.5px; background: var(--card-2); padding: 1px 5px; border-radius: 5px; }
+
+/* Mức 1–4: đỏ nhạt, vàng, xanh lá, xanh dương */
+.lv-pill { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; font-weight: 700; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.lv-pill.l1 { background: var(--danger-soft); color: var(--danger); }
+.lv-pill.l2 { background: var(--warn-soft); color: var(--warn); }
+.lv-pill.l3 { background: var(--ok-soft); color: var(--ok); }
+.lv-pill.l4 { background: #DCE9FF; color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navy-700); }
+
+.turn-ref { color: var(--navy-700); font-weight: 600; text-decoration: none; white-space: nowrap; border-bottom: 1px dashed currentColor; }
+.turn-ref:hover { color: var(--navy); }
+
+/* Ô tổng quan */
+.rubric-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.rubric-kpi { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 14px; background: linear-gradient(160deg, #fff, var(--card-3)); box-shadow: inset 0 0 0 1px var(--line); }
+.rubric-kpi > span { font-size: 12.5px; color: var(--ink-3); font-weight: 600; }
+.rubric-kpi > b { font: 700 20px/1.25 var(--font); color: var(--navy-900); font-variant-numeric: tabular-nums; }
+.rubric-kpi > small { font-size: 12.5px; color: var(--ink-2); }
+
+/* Khối chữ của Markdown */
+.md-h { margin-top: 4px; color: var(--navy-900); }
+.md-p { font-size: 14.5px; color: var(--ink); }
+.md-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14.5px; }
+.md-list.indicators { font-size: 14px; gap: 5px; }
+.md-list .pts { display: inline-block; margin-left: 6px; padding: 0 7px; border-radius: 999px; background: var(--card-2); color: var(--navy); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.md-quote { margin: 0; padding: 10px 14px; border-left: 3px solid var(--sky); background: var(--sky-soft); border-radius: 0 10px 10px 0; font-size: 14px; color: var(--ink-2); }
+.md-hr { border: 0; height: 1px; background: var(--line); margin: 4px 0; }
+.rubric-formula { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 12px; background: var(--card-3); box-shadow: inset 0 0 0 1px var(--line); font-size: 14px; }
+.rubric-formula svg { flex: none; color: var(--navy); margin-top: 2px; }
+
+/* Cảnh báo nghiêm trọng hiện riêng, không bị tổng điểm che (BR-07) */
+.rubric-section.alert { box-shadow: var(--shadow), inset 0 0 0 1.5px rgba(176, 54, 54, .45); background: linear-gradient(180deg, rgba(248, 218, 218, .55), var(--card) 120px); }
+.rubric-section.alert .rubric-h2 { color: var(--danger); }
+.rubric-section.clear .rubric-h2 svg { color: var(--ok); }
+
+/* ---------- In: chỉ giữ nội dung, bỏ thanh bên, nền lá và nút ---------- */
+@media print {
+  @page { size: A4; margin: 14mm 12mm; }
+  html, body { height: auto; background: #fff; }
+  .leaves, .side, .tabbar, .demo-pill, .no-print { display: none !important; }
+  .shell { display: block; height: auto; }
+  .main-scroll { overflow: visible; height: auto; }
+  /* Chromium ngắt trang kém trong flex: chuyển các khung sang khối thường, thay gap bằng margin */
+  .page, .page .stack, .rubric-section { display: block; }
+  .page > * + *, .page .stack > * + * { margin-top: 12px; }
+  .page { max-width: none; padding: 0; }
+  .page > * { animation: none !important; }
+  .panel, .notice, .stat { box-shadow: none !important; backdrop-filter: none !important; background: #fff !important; border: 1px solid #C9D6EE; }
+  .md-table-wrap { overflow: visible; box-shadow: none; border: 1px solid #C9D6EE; }
+  .md-table { font-size: 10.5px; }
+  .md-table th, .md-table td { padding: 6px 8px; }
+  .md-table td.wide, .md-table td.name { min-width: 0; }
+  .md-table thead { display: table-header-group; }
+  .md-table tr { break-inside: avoid; }
+  .rubric-h2, .rubric-part { break-after: avoid; }
+  .print-break { break-before: page; }
+  .turn-ref { border-bottom: 0; color: inherit; }
+  .rubric-kpis { grid-template-columns: repeat(3, 1fr); }
+}

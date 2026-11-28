@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { SKILL_CODES, skillCodeSchema, type SkillCode } from '@lab-fourt/shared';
+import { RUBRIC, RUBRIC_MARKDOWN_MAX, SKILL_CODES, skillCodeSchema, type SkillCode } from '@lab-fourt/shared';
 import { AI_GATEWAY, retryDelay, type AiGateway, type AssessmentResult } from '../ai-gateway/ai-gateway.types';
 import { AUDIT, AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -28,6 +28,11 @@ const resultSchema = z.object({
   reflectionQuestions: z.array(z.string()).default([]),
   practiceGoals: z.array(z.string()).default([]),
   limitationNote: z.string().optional(),
+  // Quá dài thì bỏ hẳn thay vì cắt, để không hiển thị một bảng bị cắt dở
+  rubricMarkdown: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim() && v.length <= RUBRIC_MARKDOWN_MAX ? v.trim() : undefined)),
   usage: z.object({ model: z.string().optional() }).optional(),
 });
 
@@ -73,6 +78,7 @@ export class AssessmentService {
       sessionId,
       caseProfile: session.caseVersion.profile,
       rubric: { skills: [...SKILL_CODES], levels: [1, 2, 3, 4] },
+      barem: RUBRIC,
       transcript,
     };
 
@@ -143,6 +149,8 @@ export class AssessmentService {
           reflectionQuestions: result.reflectionQuestions,
           practiceGoals: result.practiceGoals,
           limitationNote: result.limitationNote ?? null,
+          rubricMarkdown: result.rubricMarkdown ?? null,
+          rubricVersion: RUBRIC.version,
           aiVersion: result.usage?.model ?? null,
         },
       });

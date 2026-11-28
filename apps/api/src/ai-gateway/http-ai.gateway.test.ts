@@ -1,6 +1,7 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { RUBRIC } from '@lab-fourt/shared';
 import { loadEnv, type Env } from '../config/env';
 import { AiServiceError, retryDelay, type ClientTurnRequest } from './ai-gateway.types';
 import { HttpAiGateway } from './http-ai.gateway';
@@ -125,11 +126,15 @@ describe('HttpAiGateway', () => {
           { skill: 'EMPATHY', level: 3, rationale: 'Có', evidence: [{ seq: 2, quote: 'Chào em' }] },
           { skill: 'KY_NANG_LA', level: 2, rationale: 'Lạ', evidence: [] },
         ],
+        rubricMarkdown: '# Kết quả chấm theo barem',
       });
     const gw = new HttpAiGateway(env());
-    const req = { requestId: 'r', sessionId: 's', caseProfile: {}, rubric: { skills: [], levels: [1, 2, 3, 4] }, transcript: [] };
+    const req = { requestId: 'r', sessionId: 's', caseProfile: {}, rubric: { skills: [], levels: [1, 2, 3, 4] }, barem: RUBRIC, transcript: [] };
     const result = await gw.assess(req);
     expect(result.scores.map((s) => s.skill)).toEqual(['EMPATHY']);
+    // Barem gửi kèm yêu cầu, bảng chấm Markdown đi qua nguyên vẹn
+    expect(JSON.parse(seen[0]!.body.toString()).barem.version).toBe(RUBRIC.version);
+    expect(result.rubricMarkdown).toBe('# Kết quả chấm theo barem');
     expect(seen[0]?.url).toBe('/v1/assessments');
 
     handler = (_req, _body, res) => json(res, 200, { scores: 'sai' });

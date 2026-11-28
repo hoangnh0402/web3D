@@ -10,6 +10,7 @@ import type {
   SttRequest,
   SttResult,
 } from './ai-gateway.types';
+import { sampleRubricMarkdown } from './rubric-markdown.sample';
 
 type RecordValue = Record<string, unknown>;
 
@@ -117,6 +118,7 @@ export class SimpleAiGateway implements AiGateway {
       reflectionQuestions: ['Điều gì giúp thân chủ bắt đầu cởi mở hơn?'],
       practiceGoals: ['Dùng thêm phản hồi cảm xúc và câu hỏi mở'],
       limitationNote: 'Đây là provider local tối giản để phát triển luồng; chưa thay thế đánh giá chuyên môn.',
+      rubricMarkdown: sampleRubricMarkdown(req.barem, req.transcript, 'Bản AI local'),
       usage: { model: 'simple-local' },
     };
   }

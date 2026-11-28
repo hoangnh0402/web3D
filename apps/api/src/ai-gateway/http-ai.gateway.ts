@@ -57,6 +57,7 @@ const assessmentSchema = z.object({
   reflectionQuestions: z.array(z.string()).default([]),
   practiceGoals: z.array(z.string()).default([]),
   limitationNote: z.string().optional(),
+  rubricMarkdown: z.string().optional(),
   usage: usageSchema,
 });
 

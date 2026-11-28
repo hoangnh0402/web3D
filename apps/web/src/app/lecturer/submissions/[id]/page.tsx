@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { use, useState } from 'react';
-import { AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, TableProperties } from 'lucide-react';
 import { SKILL_LABELS, SKILL_LEVELS, type SkillCode, type SubmissionReview } from '@lab-fourt/shared';
 import { Meter } from '@/components/meter';
 import { MsgLine } from '@/components/msg-line';
@@ -35,9 +35,15 @@ const ReviewForm = ({ id, data }: { id: string; data: SubmissionReview }) => {
         title={data.studentName}
         sub={`${data.assignmentTitle}, nộp lúc ${fmtDateTime(data.submittedAt)}${data.isLate ? ' (trễ hạn)' : ''}.`}
         actions={
-          <button type="button" className="btn primary" disabled={!ready || save.isPending} onClick={store}>
-            {save.isPending ? 'Đang lưu...' : 'Lưu nhận xét'}
-          </button>
+          <>
+            <Link className="btn secondary" href={`/lecturer/submissions/${id}/barem`}>
+              <TableProperties size={17} aria-hidden />
+              Xem chi tiết barem
+            </Link>
+            <button type="button" className="btn primary" disabled={!ready || save.isPending} onClick={store}>
+              {save.isPending ? 'Đang lưu...' : 'Lưu nhận xét'}
+            </button>
+          </>
         }
       />
       {!ready && (

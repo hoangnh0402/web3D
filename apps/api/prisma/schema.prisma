@@ -433,6 +433,10 @@ model Assessment {
   reflectionQuestions Json?            @map("reflection_questions")
   practiceGoals       Json?            @map("practice_goals")
   limitationNote      String?          @map("limitation_note")
+  /// Bảng chấm chi tiết theo barem, Markdown do AI trả (có trích lời hội thoại)
+  rubricMarkdown      String?          @map("rubric_markdown")
+  /// Phiên bản barem áp dụng cho phiên (BR-03)
+  rubricVersion       String?          @map("rubric_version")
   aiVersion           String?          @map("ai_version")
   lecturerComment     String?          @map("lecturer_comment")
   reviewedById        String?          @map("reviewed_by") @db.Uuid

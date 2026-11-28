@@ -1,4 +1,4 @@
-import type { Emotion, SkillCode } from '@lab-fourt/shared';
+import type { Emotion, Rubric, SkillCode } from '@lab-fourt/shared';
 
 /** Hợp đồng với dịch vụ AI và STT theo docs/srs/07. Phần web chỉ phụ thuộc vào các kiểu này. */
 
@@ -38,6 +38,8 @@ export interface AssessmentRequest {
   sessionId: string;
   caseProfile: unknown;
   rubric: { skills: SkillCode[]; levels: number[] };
+  /** Barem chấm điểm đầy đủ (nhóm A/B/C, tiêu chí, trọng số, thang mức) để AI lập bảng chấm chi tiết */
+  barem: Rubric;
   transcript: TranscriptLine[];
 }
 
@@ -49,6 +51,8 @@ export interface AssessmentResult {
   reflectionQuestions: string[];
   practiceGoals: string[];
   limitationNote?: string;
+  /** Bảng chấm chi tiết theo barem, Markdown theo docs/tich-hop/barem-markdown.md. Không bắt buộc. */
+  rubricMarkdown?: string;
   usage?: Usage;
 }
 

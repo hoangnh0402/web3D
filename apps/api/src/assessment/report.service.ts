@@ -73,6 +73,8 @@ export class ReportService {
       practiceGoals: ready ? strings(a.practiceGoals) : [],
       limitationNote: ready ? a.limitationNote : null,
       lecturerComment: a?.lecturerComment ?? null,
+      rubricMarkdown: ready ? a.rubricMarkdown : null,
+      rubricVersion: ready ? a.rubricVersion : null,
     };
   }
 

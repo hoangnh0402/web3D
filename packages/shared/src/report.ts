@@ -39,6 +39,10 @@ export interface ReportDto {
   practiceGoals: string[];
   limitationNote: string | null;
   lecturerComment: string | null;
+  /** Bảng chấm chi tiết theo barem (Markdown do AI trả, xem docs/tich-hop/barem-markdown.md). null là AI chưa trả. */
+  rubricMarkdown: string | null;
+  /** Phiên bản barem áp dụng cho phiên này (BR-03) */
+  rubricVersion: string | null;
 }
 
 /** Câu hỏi phản tư mặc định khi báo cáo chưa có hoặc không trả câu hỏi */

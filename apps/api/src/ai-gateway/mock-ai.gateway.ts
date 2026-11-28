@@ -10,6 +10,7 @@ import type {
   SttRequest,
   SttResult,
 } from './ai-gateway.types';
+import { sampleRubricMarkdown } from './rubric-markdown.sample';
 
 const SCRIPT: { text: string; emotion: Emotion }[] = [
   { text: 'Dạ... em cũng không biết bắt đầu từ đâu nữa.', emotion: 'HESITANT' },
@@ -122,6 +123,7 @@ export class MockAiGateway implements AiGateway {
       ],
       practiceGoals: ['Tóm tắt lại vấn đề của thân chủ trước khi kết thúc', 'Dùng thêm câu hỏi mở'],
       limitationNote: 'Đây là kết quả của dịch vụ giả lập. Phiên ngắn nên một số kỹ năng chưa đủ dữ liệu.',
+      rubricMarkdown: sampleRubricMarkdown(req.barem, req.transcript, 'Bản giả lập'),
       usage: { model: 'mock' },
     };
   }

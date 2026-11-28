@@ -86,6 +86,9 @@ describe.skipIf(!TEST_DB)('Báo cáo và phản tư (tích hợp)', () => {
     expect(autonomy).toMatchObject({ level: null, evidence: [] });
     expect(report.strengths.length).toBeGreaterThanOrEqual(2);
     expect(report.reflectionQuestions.length).toBeGreaterThan(0);
+    // Bảng chấm chi tiết theo barem lưu kèm phiên bản barem (BR-03)
+    expect(report.rubricMarkdown).toContain('# Kết quả chấm theo barem');
+    expect(report.rubricVersion).toBe('BAREM-TVTL-2026.1');
   });
 
   it('loại dẫn chứng không có thật và đánh dấu kỹ năng cần xem lại (AT-11)', async () => {
