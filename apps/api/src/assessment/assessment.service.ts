@@ -1,9 +1,31 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { RUBRIC, RUBRIC_MARKDOWN_MAX, SKILL_CODES, skillCodeSchema, type SkillCode } from '@lab-fourt/shared';
+import {
+  BAREM_CRITERIA,
+  BAREM_VERSION,
+  baremCriterionCodeSchema,
+  baremCriterionStatusSchema,
+  computeBaremSummary,
+  computeCriterionScore,
+  deriveLegacySkillLevels,
+  renderBaremMarkdown,
+  RUBRIC,
+  RUBRIC_MARKDOWN_MAX,
+  SEVERE_WARNING_LABELS,
+  severeWarningTypeSchema,
+  SKILL_CODES,
+  skillCodeSchema,
+  type BaremCriterionCode,
+  type BaremCriterionEvaluationDto,
+  type BaremCriterionStatus,
+  type BaremSevereWarningDto,
+  type RubricReportDto,
+  type SkillCode,
+} from '@lab-fourt/shared';
 import { AI_GATEWAY, retryDelay, type AiGateway, type AssessmentResult } from '../ai-gateway/ai-gateway.types';
 import { AUDIT, AuditService } from '../audit/audit.service';
+import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { verifyEvidence } from './evidence';
 
@@ -11,6 +33,33 @@ import { verifyEvidence } from './evidence';
 export const ASSESS_LIMITS = { timeoutMs: 180_000, attempts: 3, backoffMs: 2_000 };
 
 const levelSchema = z.number().int().min(1).max(4).nullable();
+const evidenceSchema = z.object({ seq: z.number().int(), quote: z.string() });
+
+const rubricCriterionResultSchema = z.object({
+  code: baremCriterionCodeSchema,
+  status: baremCriterionStatusSchema,
+  level: levelSchema,
+  rationale: z.string().default(''),
+  improvementSuggestion: z.string().nullable().optional(),
+  evidenceSufficiency: z.enum(['SUFFICIENT', 'PARTIAL', 'INSUFFICIENT']).default('PARTIAL'),
+  evidence: z.array(evidenceSchema).default([]),
+});
+
+const rubricEvaluationSchema = z.object({
+  rubricVersion: z.string().default(BAREM_VERSION),
+  criteria: z.array(rubricCriterionResultSchema).default([]),
+  severeWarnings: z
+    .array(
+      z.object({
+        type: severeWarningTypeSchema,
+        reason: z.string(),
+        evidence: z.array(evidenceSchema).default([]),
+      }),
+    )
+    .default([]),
+  reliabilityNote: z.string().optional(),
+});
+
 const resultSchema = z.object({
   summary: z.string().default(''),
   scores: z
@@ -19,10 +68,11 @@ const resultSchema = z.object({
         skill: z.string(),
         level: levelSchema,
         rationale: z.string().default(''),
-        evidence: z.array(z.object({ seq: z.number().int(), quote: z.string() })).default([]),
+        evidence: z.array(evidenceSchema).default([]),
       }),
     )
     .default([]),
+  rubricEvaluation: rubricEvaluationSchema.optional(),
   strengths: z.array(z.string()).default([]),
   improvements: z.array(z.object({ point: z.string(), alternativePhrase: z.string().optional() })).default([]),
   reflectionQuestions: z.array(z.string()).default([]),
@@ -33,12 +83,19 @@ const resultSchema = z.object({
     .string()
     .optional()
     .transform((v) => (v && v.trim() && v.length <= RUBRIC_MARKDOWN_MAX ? v.trim() : undefined)),
-  usage: z.object({ model: z.string().optional() }).optional(),
+  usage: z
+    .object({
+      model: z.string().optional(),
+      inputTokens: z.number().int().optional(),
+      outputTokens: z.number().int().optional(),
+    })
+    .optional(),
 });
 
 /**
- * Tạo báo cáo sau phiên ở nền (FR-RPT-01 đến FR-RPT-06): gọi dịch vụ đánh giá, kiểm tra cấu trúc,
- * đối chiếu từng dẫn chứng với transcript, loại dẫn chứng không khớp và đánh dấu kỹ năng cần xem lại.
+ * Tạo báo cáo sau phiên ở nền (FR-RPT-01 đến FR-RPT-06, BR-01 đến BR-09):
+ * gọi dịch vụ đánh giá, bắt buộc đủ 18 tiêu chí Barem, đối chiếu từng dẫn chứng với transcript,
+ * loại dẫn chứng không khớp, tính điểm chuẩn hóa ở backend và đánh dấu tiêu chí cần giảng viên xem lại.
  */
 @Injectable()
 export class AssessmentService {
@@ -114,8 +171,26 @@ export class AssessmentService {
     }
 
     const byseq = new Map(session.messages.map((m) => [m.seq, { id: m.id, content: m.content }]));
+    const rubricReport = this.buildRubricReport(result.rubricEvaluation, byseq);
+
+    // Giữ tương thích 6 kỹ năng cũ: dùng trực tiếp scores nếu gateway trả, ngược lại suy ra từ 18 tiêu chí Barem
+    const rawLegacyScores =
+      result.scores.length > 0
+        ? result.scores
+        : deriveLegacySkillLevels(
+            rubricReport.criteria.map((c) => ({
+              code: c.code,
+              status: c.status,
+              level: c.level,
+              rationale: c.rationale,
+              evidence: c.evidence
+                .filter((e): e is { seq: number; quote: string } => e.seq !== null)
+                .map((e) => ({ seq: e.seq, quote: e.quote })),
+            })),
+          );
+
     const scores = SKILL_CODES.map((skill) => {
-      const s = result.scores.find((x) => skillCodeSchema.safeParse(x.skill).success && x.skill === skill);
+      const s = rawLegacyScores.find((x) => skillCodeSchema.safeParse(x.skill).success && x.skill === skill);
       const verified = (s?.evidence ?? []).map((e) => verifyEvidence(e, byseq)).filter((e) => e !== null);
       const rejected = (s?.evidence.length ?? 0) - verified.length;
       // Mức khác null phải có ít nhất một dẫn chứng thật; thiếu thì đánh dấu cần xem lại
@@ -149,16 +224,133 @@ export class AssessmentService {
           reflectionQuestions: result.reflectionQuestions,
           practiceGoals: result.practiceGoals,
           limitationNote: result.limitationNote ?? null,
-          rubricMarkdown: result.rubricMarkdown ?? null,
+          rubricMarkdown:
+            result.rubricMarkdown ??
+            renderBaremMarkdown(rubricReport, {
+              strengths: result.strengths.slice(0, 3),
+              improvements: result.improvements.slice(0, 3),
+              practiceGoals: result.practiceGoals,
+            }),
           rubricVersion: RUBRIC.version,
           aiVersion: result.usage?.model ?? null,
+          rubricReport: rubricReport as unknown as Prisma.InputJsonValue,
         },
       });
     });
     await this.prisma.aiUsage.create({
-      data: { sessionId, kind: 'ASSESSMENT', model: result.usage?.model ?? null, latencyMs: Date.now() - started, outcome: 'SUCCESS' },
+      data: {
+        sessionId,
+        kind: 'ASSESSMENT',
+        model: result.usage?.model ?? null,
+        inputTokens: result.usage?.inputTokens ?? null,
+        outputTokens: result.usage?.outputTokens ?? null,
+        latencyMs: Date.now() - started,
+        outcome: 'SUCCESS',
+      },
     });
     return 'READY';
+  }
+
+  /**
+   * Chuẩn hóa, kiểm chứng toàn bộ trích dẫn của đủ 18 tiêu chí Barem và tính điểm chính xác ở backend.
+   * Không bao giờ bỏ sót tiêu chí nào (luôn đủ A1–A9, B1–B5, C1–C4).
+   */
+  private buildRubricReport(
+    raw: z.infer<typeof rubricEvaluationSchema> | undefined,
+    byseq: Map<number, { id: string; content: string }>,
+  ): RubricReportDto {
+    const byCode = new Map((raw?.criteria ?? []).map((c) => [c.code, c]));
+    const criteria: BaremCriterionEvaluationDto[] = BAREM_CRITERIA.map((spec) => {
+      const item = byCode.get(spec.code);
+      if (!item) {
+        return {
+          code: spec.code,
+          group: spec.group,
+          name: spec.name,
+          specWeight: spec.specWeight,
+          effectiveWeight: spec.effectiveWeight,
+          status: 'INSUFFICIENT_DATA',
+          level: null,
+          score: null,
+          rationale: 'Chưa đủ dữ liệu đánh giá tiêu chí này trong phiên.',
+          improvementSuggestion: null,
+          evidenceSufficiency: 'INSUFFICIENT',
+          evidence: [],
+          needsReview: true,
+          lecturerStatus: null,
+          lecturerLevel: null,
+          lecturerScore: null,
+          lecturerNote: null,
+        };
+      }
+      const verified = item.evidence.map((e) => verifyEvidence(e, byseq)).filter((e) => e !== null);
+      const rejected = item.evidence.length - verified.length;
+      const isUnscored = item.status === 'INSUFFICIENT_DATA' || item.status === 'NOT_APPLICABLE' || item.level === null;
+      const level = isUnscored ? null : item.level;
+      const needsReview = item.status === 'NEEDS_REVIEW' || rejected > 0 || (level !== null && verified.length === 0);
+      const status: BaremCriterionStatus = isUnscored
+        ? item.status === 'NOT_APPLICABLE'
+          ? 'NOT_APPLICABLE'
+          : 'INSUFFICIENT_DATA'
+        : needsReview
+          ? 'NEEDS_REVIEW'
+          : 'SCORED';
+      const score = computeCriterionScore(spec.effectiveWeight, level, status);
+      return {
+        code: spec.code,
+        group: spec.group,
+        name: spec.name,
+        specWeight: spec.specWeight,
+        effectiveWeight: spec.effectiveWeight,
+        status,
+        level,
+        score,
+        rationale: item.rationale || (isUnscored ? 'Chưa đủ dữ liệu trong hội thoại.' : 'Đã đánh giá theo transcript.'),
+        improvementSuggestion: item.improvementSuggestion?.trim() || null,
+        evidenceSufficiency: verified.length === 0 && level !== null ? 'INSUFFICIENT' : item.evidenceSufficiency,
+        evidence: verified.map((e) => ({ seq: e.seq, quote: e.quote })),
+        needsReview,
+        lecturerStatus: null,
+        lecturerLevel: null,
+        lecturerScore: null,
+        lecturerNote: null,
+      };
+    });
+
+    // Hành vi nghiêm trọng (Mục 9, BR-07): luôn giữ lại để giảng viên xem xét kể cả khi trích dẫn cần kiểm chứng thêm
+    const severeWarnings: BaremSevereWarningDto[] = (raw?.severeWarnings ?? []).map((w) => {
+      const verified = w.evidence.map((e) => verifyEvidence(e, byseq)).filter((e) => e !== null);
+      return {
+        type: w.type,
+        label: SEVERE_WARNING_LABELS[w.type],
+        reason: w.reason,
+        evidence: verified.map((e) => ({ seq: e.seq, quote: e.quote })),
+        needsLecturerReview: true,
+      };
+    });
+
+    const aiSummary = computeBaremSummary(criteria.map((c) => ({ code: c.code, status: c.status, level: c.level })));
+    const insufficientCriteria: BaremCriterionCode[] = criteria.filter((c) => c.status === 'INSUFFICIENT_DATA').map((c) => c.code);
+    const needsReviewCriteria: BaremCriterionCode[] = criteria.filter((c) => c.needsReview).map((c) => c.code);
+    const requiresLecturerReview = severeWarnings.length > 0 || needsReviewCriteria.length > 0 || insufficientCriteria.length > 0;
+
+    return {
+      rubricVersion: raw?.rubricVersion || BAREM_VERSION,
+      aiSummary,
+      lecturerSummary: null,
+      criteria,
+      severeWarnings,
+      reliability: {
+        insufficientCriteria,
+        needsReviewCriteria,
+        note:
+          raw?.reliabilityNote?.trim() ||
+          (requiresLecturerReview
+            ? 'Một số tiêu chí chưa đủ minh chứng hoặc cần giảng viên rà soát lại trực tiếp trên transcript.'
+            : 'Các tiêu chí được chấm đều có minh chứng khớp với transcript; điểm AI vẫn mang tính tham khảo chờ giảng viên xác nhận.'),
+        requiresLecturerReview,
+      },
+    };
   }
 
   /** Quản trị viên chạy lại báo cáo lỗi (FR-RPT-02). Trả false nếu báo cáo không ở trạng thái lỗi. */

@@ -432,13 +432,17 @@ model Assessment {
   improvements        Json?
   reflectionQuestions Json?            @map("reflection_questions")
   practiceGoals       Json?            @map("practice_goals")
-  limitationNote      String?          @map("limitation_note")
+  limitationNote       String?          @map("limitation_note")
   /// Bảng chấm chi tiết theo barem, Markdown do AI trả (có trích lời hội thoại)
-  rubricMarkdown      String?          @map("rubric_markdown")
+  rubricMarkdown       String?          @map("rubric_markdown")
   /// Phiên bản barem áp dụng cho phiên (BR-03)
-  rubricVersion       String?          @map("rubric_version")
-  aiVersion           String?          @map("ai_version")
-  lecturerComment     String?          @map("lecturer_comment")
+  rubricVersion        String?          @map("rubric_version")
+  aiVersion            String?          @map("ai_version")
+  /// Báo cáo chi tiết theo Barem 18 tiêu chí do AI tạo (không bị ghi đè khi giảng viên chấm lại - BR-05)
+  rubricReport         Json?            @map("rubric_report")
+  /// Kết quả xác nhận/điều chỉnh riêng của giảng viên theo từng tiêu chí Barem (BR-05)
+  lecturerRubricReview Json?            @map("lecturer_rubric_review")
+  lecturerComment      String?          @map("lecturer_comment")
   reviewedById        String?          @map("reviewed_by") @db.Uuid
   reviewedAt          DateTime?        @map("reviewed_at") @db.Timestamptz
   createdAt           DateTime         @default(now()) @map("created_at") @db.Timestamptz

@@ -1,5 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  BAREM_CRITERIA_MAP,
   BULK_STUDENTS_MAX,
   SKILL_CODES,
   USERNAME_PATTERN,
@@ -9,8 +10,10 @@ import {
   type ClassSkillStats,
   type LecturerClass,
   type ReviewInput,
+  type SkillCode,
   type SubmissionReview,
 } from '@lab-fourt/shared';
+import type { Prisma } from '../generated/prisma/client';
 import { temporaryPassword } from '../admin/admin-users.service';
 import { AUDIT, AuditService } from '../audit/audit.service';
 import { PasswordService } from '../auth/password.service';
@@ -217,13 +220,36 @@ export class LecturerService {
     };
   }
 
-  /** Đánh giá của giảng viên lưu ở cột riêng, không ghi đè đề xuất của AI (FR-LEC-03) */
+  /** Đánh giá của giảng viên lưu ở cột riêng, không ghi đè đề xuất của AI (FR-LEC-03, BR-05) */
   async review(lecturerId: string, submissionId: string, input: ReviewInput & { comment: string }) {
     const sub = await this.loadSubmission(lecturerId, submissionId);
     const assessment = await this.prisma.assessment.findUnique({ where: { sessionId: sub.sessionId }, include: { scores: true } });
     if (assessment?.status !== 'READY') throw new ConflictException('Báo cáo của phiên chưa sẵn sàng để đánh giá');
+
+    const rubricItems = input.rubricItems ?? [];
+    const hasRubricItems = rubricItems.length > 0;
+    let legacyScores = input.scores ?? [];
+    // Nếu giảng viên chấm theo bảng Barem 18 tiêu chí mà chưa truyền mảng 6 kỹ năng cũ thì tự tổng hợp để đồng bộ
+    if (!legacyScores.length && hasRubricItems) {
+      const grouped = new Map<SkillCode, number[]>();
+      for (const item of rubricItems) {
+        if (item.level !== null && item.status !== 'INSUFFICIENT_DATA' && item.status !== 'NOT_APPLICABLE') {
+          const legacy = BAREM_CRITERIA_MAP[item.code].legacySkill;
+          grouped.set(legacy, [...(grouped.get(legacy) ?? []), item.level]);
+        }
+      }
+      legacyScores = SKILL_CODES.map((skill) => {
+        const vals = grouped.get(skill) ?? [];
+        return {
+          skill,
+          level: vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null,
+          note: '',
+        };
+      });
+    }
+
     await this.prisma.$transaction([
-      ...(input.scores ?? []).map((s) =>
+      ...legacyScores.map((s) =>
         this.prisma.assessmentScore.updateMany({
           where: { assessmentId: assessment.id, skillCode: s.skill },
           data: { lecturerLevel: s.level, lecturerNote: s.note?.trim() || null },
@@ -231,7 +257,12 @@ export class LecturerService {
       ),
       this.prisma.assessment.update({
         where: { id: assessment.id },
-        data: { lecturerComment: input.comment || null, reviewedById: lecturerId, reviewedAt: new Date() },
+        data: {
+          lecturerComment: input.comment || null,
+          ...(hasRubricItems ? { lecturerRubricReview: rubricItems as unknown as Prisma.InputJsonValue } : {}),
+          reviewedById: lecturerId,
+          reviewedAt: new Date(),
+        },
       }),
     ]);
     await this.audit.record({ actorId: lecturerId, action: AUDIT.REVIEW_SAVED, entityType: 'submission', entityId: submissionId });

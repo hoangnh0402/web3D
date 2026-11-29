@@ -8,7 +8,8 @@
  */
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as argon2 from 'argon2';
-import { SKILL_CODES } from '@lab-fourt/shared';
+import { BAREM_CRITERIA, BAREM_VERSION, SKILL_CODES } from '@lab-fourt/shared';
+import { MINH_ANH_CASE } from '../src/ai-gateway/case-guidance';
 import { PrismaClient, type Prisma, type Role } from '../src/generated/prisma/client';
 import { DEFAULT_SETTINGS } from '../src/settings/settings.service';
 
@@ -32,17 +33,38 @@ const DEV_USERS: { username: string; fullName: string; role: Role }[] = [
   { username: 'sinhvien2', fullName: 'Lê Hoàng Nam', role: 'STUDENT' },
 ];
 
-const RUBRIC = { skills: SKILL_CODES, levels: [1, 2, 3, 4] };
+const RUBRIC = {
+  version: BAREM_VERSION,
+  skills: SKILL_CODES,
+  criteria: BAREM_CRITERIA.map((c) => c.code),
+  levels: [1, 2, 3, 4],
+};
 
-/** Nội dung lấy từ prototype đã duyệt. Đang chờ đối chiếu giáo trình (OI-02) nên để Nháp. */
+/**
+ * Ca chuẩn từ tài liệu bàn giao chuyên môn ("Áp lực trong học tập" – Nguyễn Minh Anh)
+ * cùng 3 ca mẫu ban đầu.
+ */
 const CASES: {
   title: string;
   avatarKey: 'a' | 'b' | 'c';
   difficulty: number;
   minutes: number;
   skills: (typeof SKILL_CODES)[number][];
+  contentReviewStatus?: 'PENDING' | 'APPROVED';
+  /** Cập nhật lại hồ sơ cho bản hiện hành nếu đã tồn tại từ trước */
+  syncProfile?: boolean;
   profile: Prisma.InputJsonValue;
 }[] = [
+  {
+    title: MINH_ANH_CASE.title,
+    avatarKey: MINH_ANH_CASE.avatarKey,
+    difficulty: MINH_ANH_CASE.difficulty,
+    minutes: MINH_ANH_CASE.minutes,
+    skills: MINH_ANH_CASE.skills,
+    contentReviewStatus: MINH_ANH_CASE.contentReviewStatus,
+    syncProfile: true,
+    profile: MINH_ANH_CASE.profile as unknown as Prisma.InputJsonValue,
+  },
   {
     title: 'Áp lực học tập',
     avatarKey: 'a',
@@ -168,13 +190,22 @@ async function main() {
   for (const c of CASES) {
     const existing = await prisma.case.findFirst({ where: { title: c.title }, include: { currentVersion: true } });
     if (existing) {
-      // Môi trường dev: cập nhật hồ sơ của bản chưa xuất bản và xuất bản để thử phiên thực hành
-      if (!production && existing.currentVersion && !existing.currentVersion.publishedAt) {
+      // Cập nhật hồ sơ chuẩn hoặc xuất bản bản nháp ở môi trường dev
+      if (existing.currentVersion && (c.syncProfile || (!production && !existing.currentVersion.publishedAt))) {
         await prisma.caseVersion.update({
           where: { id: existing.currentVersion.id },
-          data: { profile: c.profile, publishedAt: new Date() },
+          data: {
+            profile: c.profile,
+            rubric: RUBRIC,
+            difficulty: c.difficulty,
+            skills: c.skills,
+            maxDurationMin: c.minutes,
+            avatarKey: c.avatarKey,
+            ...(c.contentReviewStatus ? { contentReviewStatus: c.contentReviewStatus } : {}),
+            ...(!production && !existing.currentVersion.publishedAt ? { publishedAt: new Date() } : {}),
+          },
         });
-        await prisma.case.update({ where: { id: existing.id }, data: { status: 'PUBLISHED' } });
+        if (!production) await prisma.case.update({ where: { id: existing.id }, data: { status: 'PUBLISHED' } });
       }
       continue;
     }
@@ -189,13 +220,14 @@ async function main() {
         skills: c.skills,
         maxDurationMin: c.minutes,
         avatarKey: c.avatarKey,
-        // Nội dung chưa đối chiếu giáo trình (OI-02). Dev xuất bản sẵn để thử; production để giảng viên duyệt.
-        publishedAt: production ? null : new Date(),
+        contentReviewStatus: c.contentReviewStatus ?? 'PENDING',
+        // Ca đã được phê duyệt hoặc môi trường dev: xuất bản sẵn để thực hành ngay
+        publishedAt: production && c.contentReviewStatus !== 'APPROVED' ? null : new Date(),
       },
     });
     await prisma.case.update({
       where: { id: created.id },
-      data: { currentVersionId: version.id, status: production ? 'DRAFT' : 'PUBLISHED' },
+      data: { currentVersionId: version.id, status: production && c.contentReviewStatus !== 'APPROVED' ? 'DRAFT' : 'PUBLISHED' },
     });
   }
 

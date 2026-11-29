@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { SKILL_CODES, type Emotion } from '@lab-fourt/shared';
+import { buildLocalBaremEvaluation } from './barem-prompt';
 import type {
   AiGateway,
   AiHealth,
@@ -110,6 +111,10 @@ export class MockAiGateway implements AiGateway {
         return ev.length
           ? { skill, level: skill === 'ACTIVE_LISTENING' ? 3 : 2, rationale: 'Giả lập: có lượt thể hiện kỹ năng này', evidence: ev }
           : { skill, level: null, rationale: 'Chưa đủ dữ liệu', evidence: [] };
+      }),
+      rubricEvaluation: buildLocalBaremEvaluation(req.transcript, {
+        fakeEmpathyEvidence: all.includes(MOCK_FAKE_EVIDENCE),
+        modeLabel: 'Bản giả lập kiểm thử theo Barem 18 tiêu chí; điểm chỉ mang tính tham khảo.',
       }),
       strengths: ['Mở đầu phiên thân thiện, tạo cảm giác an toàn', 'Để thân chủ có thời gian chia sẻ'],
       improvements: [

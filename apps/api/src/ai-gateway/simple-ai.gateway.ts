@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { SKILL_CODES, type Emotion } from '@lab-fourt/shared';
+import { deriveLegacySkillLevels, type Emotion } from '@lab-fourt/shared';
+import { buildLocalBaremEvaluation } from './barem-prompt';
 import type {
   AiGateway,
   AiHealth,
@@ -103,21 +104,28 @@ export class SimpleAiGateway implements AiGateway {
 
   async assess(req: AssessmentRequest): Promise<AssessmentResult> {
     const student = req.transcript.filter((line) => line.speaker === 'STUDENT');
-    const questions = student.filter((line) => line.content.includes('?'));
-    const evidence = (line: (typeof student)[number] | undefined) => (line ? [{ seq: line.seq, quote: line.content.slice(0, 80) }] : []);
+    const rubricEvaluation = buildLocalBaremEvaluation(req.transcript);
     return {
-      summary: `Bản AI local: phiên có ${student.length} lượt người học và tập trung vào việc lắng nghe thân chủ.`,
-      scores: SKILL_CODES.map((skill) => {
-        const ev = skill === 'OPEN_QUESTIONS' ? evidence(questions[0]) : evidence(student[0]);
-        return ev.length
-          ? { skill, level: skill === 'OPEN_QUESTIONS' ? 3 : 2, rationale: 'Có dẫn chứng trong transcript.', evidence: ev }
-          : { skill, level: null, rationale: 'Chưa đủ dữ liệu.', evidence: [] };
-      }),
+      summary:
+        student.length > 0
+          ? `Bản AI local: phiên có ${student.length} lượt người học, đã đánh giá đủ 18 tiêu chí theo Barem.`
+          : 'Phiên kết thúc trước khi sinh viên có lượt trao đổi nên các tiêu chí đang ở trạng thái Chưa đủ dữ liệu.',
+      scores: deriveLegacySkillLevels(rubricEvaluation.criteria),
+      rubricEvaluation,
       strengths: ['Duy trì không gian để thân chủ chia sẻ'],
-      improvements: [{ point: 'Phản hồi cảm xúc trước khi chuyển sang câu hỏi tiếp theo.', alternativePhrase: 'Nghe em kể, có vẻ em đang rất lo. Bạn có thể kể thêm không?' }],
-      reflectionQuestions: ['Điều gì giúp thân chủ bắt đầu cởi mở hơn?'],
-      practiceGoals: ['Dùng thêm phản hồi cảm xúc và câu hỏi mở'],
-      limitationNote: 'Đây là provider local tối giản để phát triển luồng; chưa thay thế đánh giá chuyên môn.',
+      improvements: [
+        {
+          point: 'Phản hồi cảm xúc trước khi chuyển sang câu hỏi tiếp theo.',
+          alternativePhrase: 'Nghe em kể, có vẻ em đang rất lo. Em có thể kể thêm điều gì làm em căng thẳng nhất không?',
+        },
+      ],
+      reflectionQuestions: [
+        'Điều gì giúp thân chủ bắt đầu cởi mở hơn?',
+        'Bạn đã kiểm tra lại cách hiểu của mình với thân chủ như thế nào?',
+        'Nếu làm lại, bạn sẽ điều chỉnh cách phản hồi cảm xúc ở lượt nào?',
+      ],
+      practiceGoals: ['Dùng thêm phản hồi cảm xúc và tóm lược kiểm tra lại'],
+      limitationNote: 'Điểm AI cục bộ chỉ mang tính tham khảo cho môi trường phát triển; cần giảng viên xem xét để có đánh giá chính thức.',
       rubricMarkdown: sampleRubricMarkdown(req.barem, req.transcript, 'Bản AI local'),
       usage: { model: 'simple-local' },
     };

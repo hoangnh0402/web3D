@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { SkillCode } from './domain.js';
 import type { ReflectionDto, ReportDto } from './report.js';
+import { lecturerBaremItemSchema } from './rubric.js';
 import type { MessageDto } from './session.js';
 import { skillCodeSchema } from './domain.js';
 
@@ -25,7 +26,7 @@ export const assignmentStatusSchema = z.object({ status: z.enum(['OPEN', 'CLOSED
 /** Nộp một phiên đã hoàn thành cho bài được giao (FR-ASG-04) */
 export const submitSchema = z.object({ assignmentId: z.string().uuid() });
 
-/** Đánh giá riêng của giảng viên, lưu tách khỏi đề xuất của AI (FR-LEC-03) */
+/** Đánh giá riêng của giảng viên, lưu tách khỏi đề xuất của AI (FR-LEC-03, BR-05) */
 export const reviewSchema = z.object({
   comment: z.string().trim().max(4000).default(''),
   scores: z
@@ -37,6 +38,7 @@ export const reviewSchema = z.object({
       }),
     )
     .default([]),
+  rubricItems: z.array(lecturerBaremItemSchema).default([]),
 });
 export type ReviewInput = z.input<typeof reviewSchema>;
 

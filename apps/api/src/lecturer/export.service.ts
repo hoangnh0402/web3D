@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { SKILL_CODES, SKILL_LABELS, type ProgressState } from '@lab-fourt/shared';
+import { SKILL_CODES, SKILL_LABELS, type ProgressState, type RubricReportDto } from '@lab-fourt/shared';
+import { mergeLecturerRubric } from '../assessment/report.service';
 import { AUDIT, AuditService } from '../audit/audit.service';
 import { toCsv } from '../common/csv';
 import { PrismaService } from '../prisma/prisma.service';
@@ -49,16 +50,25 @@ export class ExportService {
   async assignment(lecturerId: string, assignmentId: string, ip: string | null): Promise<ExportFile> {
     const p = await this.assignments.progress(lecturerId, assignmentId);
     const submissionIds = p.rows.map((r) => r.submissionId).filter((x): x is string => !!x);
-    const scores = await this.prisma.assessmentScore.findMany({
-      where: { assessment: { status: 'READY', session: { submission: { id: { in: submissionIds } } } } },
-      select: { skillCode: true, aiLevel: true, lecturerLevel: true, assessment: { select: { session: { select: { submission: { select: { id: true } } } } } } },
+    const assessments = await this.prisma.assessment.findMany({
+      where: { status: 'READY', session: { submission: { id: { in: submissionIds } } } },
+      select: {
+        rubricReport: true,
+        lecturerRubricReview: true,
+        session: { select: { submission: { select: { id: true } } } },
+        scores: { select: { skillCode: true, aiLevel: true, lecturerLevel: true } },
+      },
     });
-    const bySubmission = new Map<string, Map<string, { ai: number | null; lecturer: number | null }>>();
-    for (const s of scores) {
-      const id = s.assessment.session.submission?.id;
+    const bySubmission = new Map<
+      string,
+      { levels: Map<string, { ai: number | null; lecturer: number | null }>; rubric: RubricReportDto | null }
+    >();
+    for (const a of assessments) {
+      const id = a.session.submission?.id;
       if (!id) continue;
-      if (!bySubmission.has(id)) bySubmission.set(id, new Map());
-      bySubmission.get(id)!.set(s.skillCode, { ai: s.aiLevel, lecturer: s.lecturerLevel });
+      const levels = new Map<string, { ai: number | null; lecturer: number | null }>();
+      for (const s of a.scores) levels.set(s.skillCode, { ai: s.aiLevel, lecturer: s.lecturerLevel });
+      bySubmission.set(id, { levels, rubric: mergeLecturerRubric(a.rubricReport, a.lecturerRubricReview) });
     }
     const header = [
       'Họ tên',
@@ -67,10 +77,21 @@ export class ExportService {
       'Nộp lúc',
       'Trễ hạn',
       'Đã xem xét',
+      'Điểm Barem AI (/100)',
+      'Thang 10 (AI)',
+      'Xếp loại (AI)',
+      'Cảnh báo nghiêm trọng',
+      'Điểm Barem giảng viên (/100)',
+      'Thang 10 (giảng viên)',
       ...SKILL_CODES.flatMap((k) => [`${SKILL_LABELS[k]} (AI)`, `${SKILL_LABELS[k]} (giảng viên)`]),
     ];
     const rows = p.rows.map((r) => {
-      const levels = r.submissionId ? bySubmission.get(r.submissionId) : undefined;
+      const entry = r.submissionId ? bySubmission.get(r.submissionId) : undefined;
+      const levels = entry?.levels;
+      const rubric = entry?.rubric;
+      const aiScore = rubric ? (rubric.aiSummary.hasUnscoredCriteria ? rubric.aiSummary.normalizedTotal : rubric.aiSummary.rawTotal) : null;
+      const lecSum = rubric?.lecturerSummary;
+      const lecScore = lecSum ? (lecSum.hasUnscoredCriteria ? lecSum.normalizedTotal : lecSum.rawTotal) : null;
       return [
         r.fullName,
         r.username,
@@ -78,6 +99,12 @@ export class ExportService {
         time(r.submittedAt),
         r.state === 'SUBMITTED' ? (r.isLate ? 'Có' : 'Không') : '',
         r.state === 'SUBMITTED' ? (r.reviewed ? 'Có' : 'Chưa') : '',
+        aiScore !== null && aiScore !== undefined ? String(aiScore) : '',
+        rubric?.aiSummary.scale10 !== null && rubric?.aiSummary.scale10 !== undefined ? String(rubric.aiSummary.scale10) : '',
+        rubric?.aiSummary.classification.label ?? '',
+        rubric ? String(rubric.severeWarnings.length) : '',
+        lecScore !== null && lecScore !== undefined ? String(lecScore) : '',
+        lecSum?.scale10 !== null && lecSum?.scale10 !== undefined ? String(lecSum.scale10) : '',
         ...SKILL_CODES.flatMap((k) => {
           const l = levels?.get(k);
           return levels ? [LEVEL(l?.ai), l?.lecturer ? String(l.lecturer) : ''] : ['', ''];

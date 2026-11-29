@@ -114,11 +114,18 @@ describe.skipIf(!TEST_DB)('Giao bài và giảng viên (tích hợp)', () => {
     const saved = await lecturer
       .put(`/api/lecturer/submissions/${submissionId}/review`)
       .set(CSRF)
-      .send({ comment: 'Mở đầu tốt', scores: [{ skill: 'ACTIVE_LISTENING', level: 2, note: 'Cần phản hồi sâu hơn' }] })
+      .send({
+        comment: 'Mở đầu tốt',
+        scores: [{ skill: 'ACTIVE_LISTENING', level: 2, note: 'Cần phản hồi sâu hơn' }],
+        rubricItems: [{ code: 'B1_RAPPORT_TRUST', status: 'SCORED', level: 4, note: 'Tạo không gian an toàn tốt' }],
+      })
       .expect(200);
     expect(saved.body.reviewedAt).not.toBeNull();
     const score = saved.body.report.scores.find((s: { skill: string }) => s.skill === 'ACTIVE_LISTENING');
     expect(score).toMatchObject({ level: aiBefore, lecturerLevel: 2, lecturerNote: 'Cần phản hồi sâu hơn' });
+    const baremB1 = saved.body.report.rubric.criteria.find((c: { code: string }) => c.code === 'B1_RAPPORT_TRUST');
+    expect(baremB1).toMatchObject({ lecturerStatus: 'SCORED', lecturerLevel: 4, lecturerScore: 3, lecturerNote: 'Tạo không gian an toàn tốt' });
+    expect(saved.body.report.rubric.lecturerSummary).not.toBeNull();
     const report = (await student.get(`/api/sessions/${sessionId}/report`).expect(200)).body;
     expect(report.lecturerComment).toBe('Mở đầu tốt');
   });

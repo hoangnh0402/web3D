@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { SkillCode } from './domain.js';
+import type { RubricReportDto } from './rubric.js';
 
 export type AssessmentStatus = 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED';
 
@@ -43,6 +44,8 @@ export interface ReportDto {
   rubricMarkdown: string | null;
   /** Phiên bản barem áp dụng cho phiên này (BR-03) */
   rubricVersion: string | null;
+  /** Báo cáo đầy đủ theo Barem 18 tiêu chí (A/75, B/15, C/10), null với phiên cũ trước khi áp dụng barem */
+  rubric?: RubricReportDto | null;
 }
 
 /** Câu hỏi phản tư mặc định khi báo cáo chưa có hoặc không trả câu hỏi */

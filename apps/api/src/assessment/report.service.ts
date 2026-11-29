@@ -1,9 +1,16 @@
 import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  computeBaremSummary,
+  computeCriterionScore,
   DEFAULT_REFLECTION_QUESTIONS,
+  lecturerBaremItemSchema,
+  type BaremCriterionCode,
+  type BaremCriterionStatus,
+  type LecturerBaremItem,
   type ReflectionDto,
   type ReflectionInput,
   type ReportDto,
+  type RubricReportDto,
   type SkillCode,
 } from '@lab-fourt/shared';
 import { AUDIT, AuditService } from '../audit/audit.service';
@@ -16,6 +23,62 @@ import { ASSESSMENT_QUEUE, type AssessmentQueue } from '../queue/queues';
 import { AssessmentService } from './assessment.service';
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+
+/** Ghép bản đánh giá AI gốc (không bị ghi đè) với bản xác nhận/điều chỉnh riêng của giảng viên (BR-05) */
+export const mergeLecturerRubric = (rawReport: unknown, rawReview: unknown): RubricReportDto | null => {
+  if (!rawReport || typeof rawReport !== 'object') return null;
+  const base = rawReport as RubricReportDto;
+  if (!Array.isArray(base.criteria) || !base.criteria.length) return null;
+
+  const reviewItems = Array.isArray(rawReview)
+    ? rawReview
+        .map((item) => lecturerBaremItemSchema.safeParse(item))
+        .filter((r): r is { success: true; data: LecturerBaremItem } => r.success)
+        .map((r) => r.data)
+    : [];
+  const byCode = new Map<BaremCriterionCode, LecturerBaremItem>(reviewItems.map((item) => [item.code, item]));
+
+  const criteria = base.criteria.map((c) => {
+    const rev = byCode.get(c.code);
+    if (!rev || (rev.status === null && rev.level === null && !rev.note)) {
+      return {
+        ...c,
+        lecturerStatus: null,
+        lecturerLevel: null,
+        lecturerScore: null,
+        lecturerNote: null,
+      };
+    }
+    const lecturerStatus: BaremCriterionStatus | null = rev.status ?? (rev.level !== null ? 'SCORED' : null);
+    const lecturerLevel = lecturerStatus === 'INSUFFICIENT_DATA' || lecturerStatus === 'NOT_APPLICABLE' ? null : rev.level;
+    const lecturerScore = lecturerStatus ? computeCriterionScore(c.effectiveWeight, lecturerLevel, lecturerStatus) : null;
+    return {
+      ...c,
+      lecturerStatus,
+      lecturerLevel,
+      lecturerScore,
+      lecturerNote: rev.note || null,
+    };
+  });
+
+  const hasLecturerDecision = criteria.some((c) => c.lecturerStatus !== null || c.lecturerLevel !== null);
+  const lecturerSummary = hasLecturerDecision
+    ? computeBaremSummary(
+        criteria.map((c) => ({
+          code: c.code,
+          status: c.lecturerStatus ?? c.status,
+          level: c.lecturerStatus !== null ? c.lecturerLevel : c.level,
+        })),
+      )
+    : null;
+
+  return {
+    ...base,
+    aiSummary: computeBaremSummary(criteria.map((c) => ({ code: c.code, status: c.status, level: c.level }))),
+    lecturerSummary,
+    criteria,
+  };
+};
 
 @Injectable()
 export class ReportService {
@@ -75,6 +138,7 @@ export class ReportService {
       lecturerComment: a?.lecturerComment ?? null,
       rubricMarkdown: ready ? a.rubricMarkdown : null,
       rubricVersion: ready ? a.rubricVersion : null,
+      rubric: ready ? mergeLecturerRubric(a.rubricReport, a.lecturerRubricReview) : null,
     };
   }
 

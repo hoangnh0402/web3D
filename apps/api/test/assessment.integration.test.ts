@@ -84,6 +84,8 @@ describe.skipIf(!TEST_DB)('Báo cáo và phản tư (tích hợp)', () => {
     expect(listening.evidence[0].seq).toBe(2);
     const autonomy = report.scores.find((s: { skill: string }) => s.skill === 'AUTONOMY');
     expect(autonomy).toMatchObject({ level: null, evidence: [] });
+    expect(report.rubric.criteria).toHaveLength(18);
+    expect(report.rubric.aiSummary.groups.map((g: { maxPoints: number }) => g.maxPoints)).toEqual([75, 15, 10]);
     expect(report.strengths.length).toBeGreaterThanOrEqual(2);
     expect(report.reflectionQuestions.length).toBeGreaterThan(0);
     // Bảng chấm chi tiết theo barem lưu kèm phiên bản barem (BR-03)
@@ -98,6 +100,9 @@ describe.skipIf(!TEST_DB)('Báo cáo và phản tư (tích hợp)', () => {
     const empathy = report.scores.find((s: { skill: string }) => s.skill === 'EMPATHY');
     expect(empathy.needsReview).toBe(true);
     expect(empathy.evidence).toHaveLength(0);
+    const baremEmpathy = report.rubric.criteria.find((c: { code: string }) => c.code === 'A4_EMPATHY');
+    expect(baremEmpathy.needsReview).toBe(true);
+    expect(baremEmpathy.evidence).toHaveLength(0);
   });
 
   it('báo cáo lỗi được ghi trạng thái lỗi, chỉ quản trị viên chạy lại được (AT-05, FR-RPT-02)', async () => {

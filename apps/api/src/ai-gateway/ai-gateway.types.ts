@@ -1,4 +1,4 @@
-import type { Emotion, Rubric, SkillCode } from '@lab-fourt/shared';
+import type { BaremCriterionCode, BaremCriterionStatus, Emotion, Rubric, SevereWarningType, SkillCode } from '@lab-fourt/shared';
 
 /** Hợp đồng với dịch vụ AI và STT theo docs/srs/07. Phần web chỉ phụ thuộc vào các kiểu này. */
 
@@ -43,9 +43,31 @@ export interface AssessmentRequest {
   transcript: TranscriptLine[];
 }
 
+export interface RubricCriterionRawInput {
+  code: BaremCriterionCode;
+  status: BaremCriterionStatus;
+  level: number | null;
+  rationale: string;
+  improvementSuggestion?: string | null;
+  evidenceSufficiency: 'SUFFICIENT' | 'PARTIAL' | 'INSUFFICIENT';
+  evidence: { seq: number; quote: string }[];
+}
+
+export interface RubricAssessmentInput {
+  rubricVersion: string;
+  criteria: RubricCriterionRawInput[];
+  severeWarnings: {
+    type: SevereWarningType;
+    reason: string;
+    evidence: { seq: number; quote: string }[];
+  }[];
+  reliabilityNote?: string;
+}
+
 export interface AssessmentResult {
   summary: string;
   scores: { skill: SkillCode; level: number | null; rationale: string; evidence: { seq: number; quote: string }[] }[];
+  rubricEvaluation?: RubricAssessmentInput;
   strengths: string[];
   improvements: { point: string; alternativePhrase?: string }[];
   reflectionQuestions: string[];

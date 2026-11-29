@@ -4,13 +4,14 @@ import Link from 'next/link';
 import { use } from 'react';
 import { AlertTriangle, FileText, Info, PencilLine, TableProperties } from 'lucide-react';
 import { SKILL_LABELS } from '@lab-fourt/shared';
+import { BaremCriteriaBreakdown, BaremOverview, BaremSevereWarnings } from '@/components/barem-report';
 import { Meter } from '@/components/meter';
 import { Notice, PageHead } from '@/components/ui';
 import { ApiRequestError } from '@/lib/api';
 import { useReport } from '@/lib/reports';
 import { fmtDateTime } from '@/lib/sessions';
 
-/** SCR-07 Báo cáo sau phiên (FR-RPT-01 đến FR-RPT-07, FR-SAFE-03) */
+/** SCR-07 Báo cáo sau phiên (FR-RPT-01 đến FR-RPT-07, FR-SAFE-03, Barem Mục 11) */
 export default function ReportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const report = useReport(id);
@@ -67,7 +68,7 @@ export default function ReportPage({ params }: { params: Promise<{ id: string }>
             <i />
             <i />
           </div>
-          <p className="muted">Hệ thống đang đọc lại hội thoại và đối chiếu với rubric.</p>
+          <p className="muted">Hệ thống đang đọc lại toàn bộ hội thoại và đối chiếu đủ 18 tiêu chí Barem.</p>
         </section>
       </>
     );
@@ -85,12 +86,14 @@ export default function ReportPage({ params }: { params: Promise<{ id: string }>
     );
   }
 
+  const rubric = r.rubric ?? null;
+
   return (
     <>
       {back}
       <PageHead
         title={`Báo cáo: ${r.caseTitle}`}
-        sub={`Phiên ${fmtDateTime(r.startedAt)}${minutes ? `, ${minutes} phút` : ''}, ${r.studentTurns} lượt của bạn.`}
+        sub={`Thân chủ ${r.clientName} · Phiên ${fmtDateTime(r.startedAt)}${minutes ? `, ${minutes} phút` : ''}, ${r.studentTurns} lượt của bạn.`}
         actions={
           <>
             {transcriptLink}
@@ -103,43 +106,59 @@ export default function ReportPage({ params }: { params: Promise<{ id: string }>
       />
       {/* FR-RPT-07, FR-SAFE-03 */}
       <Notice icon={Info}>
-        Đây là đề xuất của AI để bạn tự đánh giá, không phải điểm học phần và không phải kết luận về năng lực nghề nghiệp. Phiên diễn
-        ra trong môi trường mô phỏng.
+        Đây là phản hồi học tập/tham khảo của AI theo Barem mô phỏng, không phải điểm học phần chính thức và không phải kết luận về năng lực
+        nghề nghiệp. Đánh giá chính thức, đặc biệt về an toàn và đạo đức, cần giảng viên xem xét.
       </Notice>
+
+      {rubric && <BaremSevereWarnings warnings={rubric.severeWarnings} sessionId={id} />}
+
+      {rubric && (
+        <BaremOverview
+          rubricVersion={rubric.rubricVersion}
+          aiSummary={rubric.aiSummary}
+          lecturerSummary={rubric.lecturerSummary}
+        />
+      )}
+
       <div className="grid-2">
-        <section className="panel stack">
-          <h2>Đánh giá theo kỹ năng</h2>
-          <div>
-            {r.scores.map((sc) => (
-              <div className="skill" key={sc.skill}>
-                <div className="skill-top">
-                  <h3>{SKILL_LABELS[sc.skill]}</h3>
-                  <Meter level={sc.level} />
+        {rubric ? (
+          <BaremCriteriaBreakdown rubric={rubric} sessionId={id} />
+        ) : (
+          <section className="panel stack">
+            <h2>Đánh giá theo kỹ năng</h2>
+            <div>
+              {r.scores.map((sc) => (
+                <div className="skill" key={sc.skill}>
+                  <div className="skill-top">
+                    <h3>{SKILL_LABELS[sc.skill]}</h3>
+                    <Meter level={sc.level} />
+                  </div>
+                  {sc.rationale && <p className="small muted">{sc.rationale}</p>}
+                  {sc.evidence.map((e, i) =>
+                    e.seq !== null ? (
+                      <Link className="quote" key={i} href={`/student/history/${id}/transcript?luot=${e.seq}`}>
+                        <span className="seq num">Lượt {e.seq}</span>
+                        <span>{e.quote}</span>
+                      </Link>
+                    ) : null,
+                  )}
+                  {sc.needsReview && (
+                    <p className="small" style={{ color: 'var(--warn)' }}>
+                      Có dẫn chứng không khớp hội thoại nên đã bị loại. Kỹ năng này cần giảng viên xem lại.
+                    </p>
+                  )}
+                  {sc.lecturerLevel !== null && (
+                    <p className="small">
+                      <b style={{ fontWeight: 500 }}>Giảng viên đánh giá:</b> mức {sc.lecturerLevel}
+                      {sc.lecturerNote ? `. ${sc.lecturerNote}` : ''}
+                    </p>
+                  )}
                 </div>
-                {sc.rationale && <p className="small muted">{sc.rationale}</p>}
-                {sc.evidence.map((e, i) =>
-                  e.seq !== null ? (
-                    <Link className="quote" key={i} href={`/student/history/${id}/transcript?luot=${e.seq}`}>
-                      <span className="seq num">Lượt {e.seq}</span>
-                      <span>{e.quote}</span>
-                    </Link>
-                  ) : null,
-                )}
-                {sc.needsReview && (
-                  <p className="small" style={{ color: 'var(--warn)' }}>
-                    Có dẫn chứng không khớp hội thoại nên đã bị loại. Kỹ năng này cần giảng viên xem lại.
-                  </p>
-                )}
-                {sc.lecturerLevel !== null && (
-                  <p className="small">
-                    <b style={{ fontWeight: 500 }}>Giảng viên đánh giá:</b> mức {sc.lecturerLevel}
-                    {sc.lecturerNote ? `. ${sc.lecturerNote}` : ''}
-                  </p>
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
+              ))}
+            </div>
+          </section>
+        )}
+
         <aside className="stack lg">
           <section className="panel stack">
             <h2>Tóm tắt phiên</h2>
@@ -160,7 +179,7 @@ export default function ReportPage({ params }: { params: Promise<{ id: string }>
             </ul>
           </section>
           <section className="panel stack">
-            <h2>Điểm cần cải thiện</h2>
+            <h2>Ưu tiên cần cải thiện</h2>
             {r.improvements.map((x) => (
               <div key={x.point} className="small">
                 {x.point}
@@ -169,19 +188,27 @@ export default function ReportPage({ params }: { params: Promise<{ id: string }>
             ))}
           </section>
           <section className="panel stack">
-            <h2>Mục tiêu lần sau</h2>
+            <h2>Gợi ý luyện tập tiếp theo</h2>
             <ul className="clean small">
               {r.practiceGoals.map((x) => (
                 <li key={x}>{x}</li>
               ))}
             </ul>
           </section>
-          {(r.limitationNote || r.hasLowConfidence) && (
+          {(rubric?.reliability.note || r.limitationNote || r.hasLowConfidence) && (
             <Notice tone="neutral" icon={AlertTriangle}>
-              <span className="small">
-                {r.limitationNote}
-                {r.hasLowConfidence ? ' Một số lượt có độ tin cậy nhận dạng giọng nói thấp, văn bản có thể khác lời nói thật.' : ''}
-              </span>
+              <div className="stack" style={{ gap: 6 }}>
+                <b className="small" style={{ fontWeight: 600 }}>
+                  Độ tin cậy và giới hạn đánh giá
+                </b>
+                {rubric?.reliability.note && <span className="small">{rubric.reliability.note}</span>}
+                {r.limitationNote && <span className="small">{r.limitationNote}</span>}
+                {r.hasLowConfidence && (
+                  <span className="small">
+                    Một số lượt có độ tin cậy nhận dạng giọng nói thấp, văn bản có thể khác lời nói thật.
+                  </span>
+                )}
+              </div>
             </Notice>
           )}
         </aside>

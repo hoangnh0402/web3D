@@ -27,7 +27,9 @@ export class CasesService {
       if (mine.some((s) => s.status === 'IN_PROGRESS')) return 'IN_PROGRESS';
       return mine.length ? 'PRACTICED' : 'NOT_STARTED';
     };
-    return cases.map((c) => this.toSummary(c, statusOf(c.id)));
+    return cases
+      .map((c) => this.toSummary(c, statusOf(c.id)))
+      .sort((a, b) => Number(b.contentReviewed) - Number(a.contentReviewed));
   }
 
   /** Trang chuẩn bị. Không trả thông tin ẩn, tính cách hay ranh giới dành cho dịch vụ AI. */

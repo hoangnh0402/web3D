@@ -1,7 +1,9 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { emotionSchema, type Emotion } from '@lab-fourt/shared';
+import { BAREM_VERSION, deriveLegacySkillLevels } from '@lab-fourt/shared';
 import { ENV, type Env } from '../config/env';
 import { SimpleAiGateway } from './simple-ai.gateway';
+import { buildBaremAssessmentMessages, parseMandatoryBaremResponse } from './barem-prompt';
+import { buildClientSystemPrompt, deriveClientStateAndEmotion } from './case-guidance';
 import {
   AiServiceError,
   type AiGateway,
@@ -24,7 +26,7 @@ const deltaTextOf = (value: unknown) => (typeof value === 'string' ? value : '')
 const RISK_WORDS = /tự tử|không muốn sống|tự làm hại|kết thúc cuộc sống|chết đi/i;
 const waitSignal = (signal?: AbortSignal) => signal?.aborted === true;
 
-/** Adapter mỏng cho OpenAI Chat Completions, giữ nguyên hợp đồng AiGateway của web3D. */
+/** Adapter cho OpenAI-compatible Chat Completions (XGENI proxy), giữ nguyên hợp đồng AiGateway của web3D. */
 @Injectable()
 export class OpenAiAiGateway implements AiGateway {
   private readonly logger = new Logger(OpenAiAiGateway.name);
@@ -40,43 +42,101 @@ export class OpenAiAiGateway implements AiGateway {
   }
 
   async clientTurn(req: ClientTurnRequest, onDelta?: (text: string) => void, signal?: AbortSignal): Promise<ClientTurnDone> {
-    const profile = JSON.stringify(req.caseProfile);
-    const state = JSON.stringify(req.clientState ?? null);
     const history: ChatMessage[] = req.history.map((line) => ({
       role: line.speaker === 'CLIENT' ? 'assistant' : 'user',
       content: line.content,
     }));
     const messages: ChatMessage[] = [
-      {
-        role: 'system',
-        content: [
-          'Bạn là thân chủ AI trong một bài mô phỏng luyện kỹ năng tham vấn tâm lý.',
-          'Chỉ trả lời bằng tiếng Việt, ở ngôi thứ nhất, 1 đến 3 câu ngắn.',
-          'Không làm người tư vấn, không chẩn đoán, không đưa lời khuyên chuyên môn và không nói mình là AI.',
-          'Giữ đúng hồ sơ ca, cảm xúc và thông tin đã được mở khóa. Không tự ý tiết lộ hiddenInformation.',
-          `Hồ sơ ca: ${profile}`,
-          `Trạng thái lượt trước: ${state}`,
-        ].join('\n'),
-      },
+      { role: 'system', content: buildClientSystemPrompt(req.caseProfile, req.clientState) },
       ...history,
       { role: 'user', content: req.utterance.content },
     ];
     const body = { model: this.model, messages, stream: true, temperature: 0.7 };
-    const res = await this.call('/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: JSON.stringify(body), signal }, signal);
+    const res = await this.call(
+      '/chat/completions',
+      { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' }, body: JSON.stringify(body), signal },
+      signal,
+    );
     const result = await this.readStream(res, onDelta, signal);
     const student = req.utterance.content;
+    const risky = RISK_WORDS.test(student) || RISK_WORDS.test(result.text);
+    const nextTurn = req.history.filter((line) => line.speaker === 'CLIENT').length + 1;
+    const derived = deriveClientStateAndEmotion(student, result.text, req.clientState, nextTurn, risky);
     return {
       text: result.text,
-      emotion: this.emotion(student, result.text),
-      clientState: { ...asRecord(req.clientState), turn: req.history.filter((line) => line.speaker === 'CLIENT').length + 1 },
-      riskFlag: RISK_WORDS.test(student) ? { level: 'HIGH', reason: 'Người học nhắc tới nguy cơ tự hại hoặc không muốn sống' } : null,
+      emotion: derived.emotion,
+      clientState: derived.clientState,
+      riskFlag: risky ? { level: 'HIGH', reason: 'Hội thoại xuất hiện tín hiệu liên quan tới nguy cơ tự hại hoặc không muốn sống' } : null,
       usage: { model: this.model, inputTokens: result.inputTokens, outputTokens: result.outputTokens },
     };
   }
 
-  /** Bản đầu dùng đánh giá local để không chặn luồng chat khi chưa có prompt đánh giá riêng. */
-  assess(req: AssessmentRequest): Promise<AssessmentResult> {
-    return this.local.assess(req);
+  /**
+   * Đánh giá sau phiên bằng LLM thật theo đúng Barem 18 tiêu chí (A/75, B/15, C/10).
+   * Dùng stream SSE để tránh lỗi 502 timeout ở proxy khi phản hồi JSON 18 tiêu chí dài; vẫn chấp nhận JSON một lần.
+   * Bắt buộc trả đủ toàn bộ 18 tiêu chí; nếu thiếu hoặc sai JSON thì ném lỗi retryable để thử lại.
+   */
+  async assess(req: AssessmentRequest, signal?: AbortSignal): Promise<AssessmentResult> {
+    if (!req.transcript.some((line) => line.speaker === 'STUDENT')) {
+      return this.local.assess(req);
+    }
+    const messages = buildBaremAssessmentMessages(req);
+    const body = { model: this.model, messages, stream: true, temperature: 0.2 };
+    const res = await this.call(
+      '/chat/completions',
+      { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream, application/json' }, body: JSON.stringify(body), signal },
+      signal,
+    );
+
+    let content: string;
+    let inputTokens: number | undefined;
+    let outputTokens: number | undefined;
+    if ((res.headers.get('content-type') ?? '').includes('text/event-stream')) {
+      const streamed = await this.readStream(res, undefined, signal);
+      content = streamed.text;
+      inputTokens = streamed.inputTokens;
+      outputTokens = streamed.outputTokens;
+    } else {
+      let json: RecordValue;
+      try {
+        json = asRecord(await res.json());
+      } catch {
+        throw new AiServiceError('OpenAI trả về phản hồi đánh giá không phải JSON', res.status, true);
+      }
+      const choices = Array.isArray(json.choices) ? json.choices : [];
+      content = textOf(asRecord(asRecord(choices[0]).message).content);
+      const usage = asRecord(json.usage);
+      inputTokens = typeof usage.prompt_tokens === 'number' ? usage.prompt_tokens : undefined;
+      outputTokens = typeof usage.completion_tokens === 'number' ? usage.completion_tokens : undefined;
+    }
+    if (!content) throw new AiServiceError('OpenAI trả về nội dung đánh giá rỗng', res.status, true);
+
+    let parsed: ReturnType<typeof parseMandatoryBaremResponse>;
+    try {
+      parsed = parseMandatoryBaremResponse(content);
+    } catch (err) {
+      this.logger.warn({ reason: err instanceof Error ? err.message : 'invalid-barem-json' }, 'Phản hồi đánh giá AI chưa đủ 18 tiêu chí barem');
+      throw new AiServiceError('Phản hồi đánh giá chưa đủ toàn bộ tiêu chí barem', res.status, true);
+    }
+
+    return {
+      summary: parsed.summary,
+      scores: deriveLegacySkillLevels(parsed.criteria),
+      rubricEvaluation: {
+        rubricVersion: BAREM_VERSION,
+        criteria: parsed.criteria,
+        severeWarnings: parsed.severeWarnings,
+        reliabilityNote: parsed.reliabilityNote,
+      },
+      strengths: parsed.strengths,
+      improvements: parsed.improvements,
+      reflectionQuestions: parsed.reflectionQuestions,
+      practiceGoals: parsed.practiceGoals,
+      limitationNote:
+        parsed.limitationNote ??
+        'Điểm AI chỉ là phản hồi học tập tham khảo theo barem mô phỏng; đánh giá chính thức cần giảng viên xem xét và xác nhận.',
+      usage: { model: this.model, inputTokens, outputTokens },
+    };
   }
 
   async transcribe(req: SttRequest, signal?: AbortSignal): Promise<SttResult> {
@@ -162,14 +222,5 @@ export class OpenAiAiGateway implements AiGateway {
     }
     if (!text.trim()) throw new AiServiceError('OpenAI trả về nội dung rỗng', res.status, true);
     return { text: text.trim(), inputTokens, outputTokens };
-  }
-
-  private emotion(student: string, answer: string): Emotion {
-    if (RISK_WORDS.test(student)) return 'SAD';
-    const parsed = emotionSchema.safeParse(asRecord(answer).emotion);
-    if (parsed.success) return parsed.data;
-    if (/nhẹ|yên tâm|đỡ hơn/i.test(answer)) return 'RELIEVED';
-    if (/sợ|lo|áp lực|bế tắc/i.test(`${student} ${answer}`)) return 'ANXIOUS';
-    return 'NEUTRAL';
   }
 }
