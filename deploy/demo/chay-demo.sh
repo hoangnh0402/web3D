@@ -45,6 +45,8 @@ if [ ! -f "$ENV_FILE" ]; then
   cp "$DIR/demo.env.template" "$ENV_FILE"
   ok 'Đã tạo cấu hình mới.'
 else ok 'Dùng cấu hình đã có.'; fi
+# Cấu hình tạo từ bản cũ chưa có dòng này: thêm vào để hiện nút Đăng nhập trải nghiệm
+grep -q '^DEMO_LOGIN_ENABLED=' "$ENV_FILE" || printf '\nDEMO_LOGIN_ENABLED=true\n' >> "$ENV_FILE"
 
 step 4 'Build và khởi động web (lần đầu lâu nhất, hãy chờ)'
 dc up -d --build || fail 'Build hoặc khởi động không thành công.' 'Kiểm tra Internet (lần đầu tải khoảng 1 GB) và ổ đĩa còn trống ít nhất 10 GB, rồi chạy lại.'

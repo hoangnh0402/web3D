@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, Box, FileCheck2, MessageSquareText, type LucideIcon } from 'lucide-react';
+import { DemoLogin } from '@/components/demo-login';
 import { Leaves } from '@/components/ui';
 import { PostCard } from '@/features/blog/PostCard';
 import { POSTS } from '@/features/blog/posts';
@@ -39,6 +40,7 @@ export default function Home() {
             Bài viết ngắn về kỹ năng tham vấn, đạo đức nghề và cách tận dụng phòng thực hành ảo cho sinh viên và giảng
             viên.
           </p>
+          <DemoLogin />
         </section>
 
         <section id="bai-viet" className="pub-posts" aria-labelledby="posts-title">

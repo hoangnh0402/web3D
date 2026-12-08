@@ -4,10 +4,12 @@ import { ApiTags } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import {
   changePasswordSchema,
+  demoLoginSchema,
   forgotPasswordSchema,
   loginSchema,
   registerSchema,
   type ChangePasswordInput,
+  type DemoLoginInput,
   type ForgotPasswordInput,
   type LoginInput,
   type RegisterInput,
@@ -43,6 +45,21 @@ export class AuthController {
     const { session, user } = await this.auth.login(body, { ip: clientIp(req), userAgent: req.get('user-agent') });
     // Không ghi nhớ thì dùng cookie phiên: đóng trình duyệt là mất đăng nhập
     res.cookie(SESSION_COOKIE, session.token, this.cookie(session.persistent ? session.expiresAt : undefined));
+    return user;
+  }
+
+  /** Đăng nhập trải nghiệm. Giới hạn rộng hơn vì nhiều người thử có thể chung một địa chỉ IP. */
+  @Public()
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Post('demo-login')
+  @HttpCode(200)
+  async demoLogin(
+    @Body(new ZodValidationPipe(demoLoginSchema)) body: DemoLoginInput,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { session, user } = await this.auth.demoLogin(body, { ip: clientIp(req), userAgent: req.get('user-agent') });
+    res.cookie(SESSION_COOKIE, session.token, this.cookie());
     return user;
   }
 

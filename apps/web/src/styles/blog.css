@@ -156,6 +156,23 @@
   font-size: 17px;
   max-width: 60ch;
 }
+/* Đăng nhập trải nghiệm: dùng ở trang chủ và các trang đăng nhập */
+.demo-login {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  text-align: left;
+}
+.demo-login > .btn {
+  justify-content: center;
+}
+.demo-login button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.pub-hero .demo-login {
+  max-width: 340px;
+}
 .pub-posts {
   display: grid;
   gap: 26px;

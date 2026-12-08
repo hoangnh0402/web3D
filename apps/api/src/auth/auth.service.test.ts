@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AuthService } from './auth.service';
 import type { PasswordService } from './password.service';
 import type { SessionService } from './session.service';
+import { loadEnv } from '../config/env';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { SettingsService } from '../settings/settings.service';
 import type { AuditService } from '../audit/audit.service';
@@ -37,7 +38,7 @@ describe('AuthService.login khóa tài khoản', () => {
       getNumber: vi.fn(async (k: string) => (k === 'auth.maxFailedLogins' ? 3 : 15)),
     } as unknown as SettingsService;
     const audit = { record: vi.fn() } as unknown as AuditService;
-    service = new AuthService(prisma, passwords, sessions, settings, audit);
+    service = new AuthService(prisma, passwords, sessions, settings, audit, loadEnv({ DATABASE_URL: 'x' }));
   });
 
   it('đếm số lần sai và khóa tạm khi đạt ngưỡng', async () => {

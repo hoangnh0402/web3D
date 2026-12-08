@@ -3,6 +3,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { ENV, type Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SessionUser } from '../common/request';
+import { isDemoAccount } from './demo-accounts';
 
 const sha256 = (token: string) => createHash('sha256').update(token).digest('hex');
 
@@ -43,7 +44,8 @@ export class SessionService {
       username: user.username,
       fullName: user.fullName,
       role: user.role,
-      mustChangePassword: user.mustChangePassword,
+      // Người trải nghiệm không biết mật khẩu nên không bắt đổi. Tắt DEMO_LOGIN_ENABLED là yêu cầu đổi có hiệu lực lại.
+      mustChangePassword: user.mustChangePassword && !(this.env.DEMO_LOGIN_ENABLED && isDemoAccount(user.username)),
       sessionId: session.id,
     };
   }

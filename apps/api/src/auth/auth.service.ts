@@ -1,17 +1,20 @@
-import { ForbiddenException, HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, HttpException, HttpStatus, Inject, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { ROLE_LABELS, ROLE_LOGIN } from '@lab-fourt/shared';
 import type {
   AuthOptions,
   ChangePasswordInput,
   CurrentUser,
+  DemoLoginInput,
   ForgotPasswordInput,
   LoginInput,
   RegisterInput,
 } from '@lab-fourt/shared';
 import { AUDIT, AuditService } from '../audit/audit.service';
+import { ENV, type Env } from '../config/env';
 import { PrismaService } from '../prisma/prisma.service';
 import { SettingsService } from '../settings/settings.service';
 import type { SessionUser } from '../common/request';
+import { DEMO_ACCOUNTS } from './demo-accounts';
 import { PasswordService } from './password.service';
 import { SessionService } from './session.service';
 
@@ -40,6 +43,7 @@ export class AuthService {
     private readonly sessions: SessionService,
     private readonly settings: SettingsService,
     private readonly audit: AuditService,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   async login(input: LoginInput, meta: { ip: string | null; userAgent?: string }) {
@@ -119,10 +123,32 @@ export class AuthService {
     return { session: { ...session, persistent: !!input.remember }, user: current };
   }
 
+  /** Đăng nhập trải nghiệm theo vai trò, không cần mật khẩu. Chỉ có khi bật DEMO_LOGIN_ENABLED. */
+  async demoLogin({ role }: DemoLoginInput, meta: { ip: string | null; userAgent?: string }) {
+    if (!this.env.DEMO_LOGIN_ENABLED) throw new NotFoundException('Đăng nhập trải nghiệm đang tắt');
+    const user = await this.prisma.user.findUnique({ where: { username: DEMO_ACCOUNTS[role] } });
+    if (!user || user.role !== role || user.status !== 'ACTIVE') {
+      throw new NotFoundException('Tài khoản trải nghiệm của vai trò này chưa sẵn sàng. Vui lòng chọn vai trò khác.');
+    }
+    await this.prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+    const session = await this.sessions.create(user.id, meta);
+    await this.audit.record({
+      actorId: user.id,
+      action: AUDIT.LOGIN_SUCCESS,
+      entityType: 'user',
+      entityId: user.id,
+      ip: meta.ip,
+      after: { demo: true },
+    });
+    const current: CurrentUser = { id: user.id, username: user.username, fullName: user.fullName, role, mustChangePassword: false };
+    return { session, user: current };
+  }
+
   async options(): Promise<AuthOptions> {
     return {
       registrationEnabled: await this.settings.getBoolean('auth.registrationEnabled'),
       rememberDays: await this.settings.getNumber('auth.rememberDays'),
+      demoLoginEnabled: this.env.DEMO_LOGIN_ENABLED,
     };
   }
 

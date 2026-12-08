@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ROLE_LOGIN, ROLES, type Role } from '@lab-fourt/shared';
 import { AuthLayout } from './auth-layout';
+import { DemoLogin } from './demo-login';
 import { LoginForm } from './login-form';
 import { PORTAL } from './role-portals';
 import { landingFor, useAuthOptions, useLogin, useMe } from '@/lib/auth';
@@ -25,6 +26,7 @@ export const LoginPortal = ({ portal }: { portal: Role }) => {
   return (
     <AuthLayout title={p.title} lead={p.lead}>
       <h2>{p.heading}</h2>
+      <DemoLogin />
       <LoginForm
         portal={portal}
         onSubmit={(v) => login.mutate(v)}

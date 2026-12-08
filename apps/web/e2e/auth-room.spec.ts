@@ -9,11 +9,11 @@ test('đăng nhập, đổi mật khẩu lần đầu, mở phòng 3D rồi đă
 
   await page.getByLabel('Tên đăng nhập').fill(USER.username);
   await page.getByLabel('Mật khẩu').fill('SaiMatKhau1');
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page.locator('.notice').getByText('Tên đăng nhập hoặc mật khẩu không đúng')).toBeVisible();
 
   await page.getByLabel('Mật khẩu').fill(USER.password);
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
 
   // Lần đầu đăng nhập phải đặt mật khẩu mới
   await expect(page).toHaveURL(/\/change-password$/);

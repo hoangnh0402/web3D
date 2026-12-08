@@ -8,6 +8,7 @@ import {
   type AuthOptions,
   type ChangePasswordInput,
   type CurrentUser,
+  type DemoLoginInput,
   type ForgotPasswordInput,
   type LoginInput,
   type RegisterInput,
@@ -41,6 +42,21 @@ export const useLogin = () => {
   return useMutation({
     mutationFn: (input: LoginInput) => api<CurrentUser>('/auth/login', { method: 'POST', body: input }),
     onSuccess: (user) => {
+      qc.setQueryData(ME_KEY, user);
+      router.replace(landingFor(user));
+    },
+  });
+};
+
+/** Đăng nhập trải nghiệm theo vai trò. Bấm được cả khi đang đăng nhập để đổi sang vai trò khác. */
+export const useDemoLogin = () => {
+  const qc = useQueryClient();
+  const router = useRouter();
+  return useMutation({
+    mutationFn: (input: DemoLoginInput) => api<CurrentUser>('/auth/demo-login', { method: 'POST', body: input }),
+    onSuccess: (user) => {
+      // Bỏ dữ liệu của vai trò trước, chỉ giữ phần đăng nhập
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'auth' });
       qc.setQueryData(ME_KEY, user);
       router.replace(landingFor(user));
     },

@@ -19,8 +19,8 @@ export const CSRF = { 'x-requested-with': 'lab-fourt' };
 export const PASSWORD = 'BanDau2026';
 
 /** Dựng ứng dụng NestJS thật trên CSDL kiểm thử */
-export const createApp = async () => {
-  Object.assign(process.env, { DATABASE_URL: TEST_DB, COOKIE_SECURE: 'false', LOG_LEVEL: 'error', NODE_ENV: 'test' });
+export const createApp = async (env: Record<string, string> = {}) => {
+  Object.assign(process.env, { DATABASE_URL: TEST_DB, COOKIE_SECURE: 'false', LOG_LEVEL: 'error', NODE_ENV: 'test', DEMO_LOGIN_ENABLED: 'false', ...env });
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
   const app = moduleRef.createNestApplication({ logger: false });
   configureApp(app, loadEnv());

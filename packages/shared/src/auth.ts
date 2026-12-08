@@ -78,7 +78,13 @@ export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 export interface AuthOptions {
   registrationEnabled: boolean;
   rememberDays: number;
+  /** Hiện nút Đăng nhập trải nghiệm (DEMO_LOGIN_ENABLED) */
+  demoLoginEnabled?: boolean;
 }
+
+/** Đăng nhập trải nghiệm: chỉ chọn vai trò, không cần tài khoản */
+export const demoLoginSchema = z.object({ role: roleSchema });
+export type DemoLoginInput = z.infer<typeof demoLoginSchema>;
 
 /** Người dùng đang đăng nhập, trả về từ GET /api/auth/me */
 export const currentUserSchema = z.object({

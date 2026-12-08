@@ -44,7 +44,7 @@ describe.skipIf(!TEST_DB)('Đăng ký, quên mật khẩu, ghi nhớ đăng nh�
 
   it('trang đăng nhập đọc được tùy chọn công khai', async () => {
     const res = await http().get('/api/auth/options').expect(200);
-    expect(res.body).toEqual({ registrationEnabled: true, rememberDays: 30 });
+    expect(res.body).toEqual({ registrationEnabled: true, rememberDays: 30, demoLoginEnabled: false });
   });
 
   it('đăng ký tạo tài khoản sinh viên Chờ duyệt, chưa đăng nhập được cho tới khi được duyệt', async () => {

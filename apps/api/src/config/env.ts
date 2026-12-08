@@ -16,6 +16,14 @@ const envSchema = z
       .enum(['true', 'false'])
       .default('true')
       .transform((v) => v === 'true'),
+    /**
+     * Cho vào thẳng ba tài khoản mẫu mà không cần mật khẩu, kể cả quản trị viên.
+     * Chỉ bật ở bản demo, không bật ở hệ thống có dữ liệu thật.
+     */
+    DEMO_LOGIN_ENABLED: z
+      .enum(['true', 'false'])
+      .default('false')
+      .transform((v) => v === 'true'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
     /** Adapter dịch vụ AI và STT (docs/srs/07 mục 9) */
     AI_PROVIDER: z.enum(['mock', 'simple', 'http']).default('mock'),

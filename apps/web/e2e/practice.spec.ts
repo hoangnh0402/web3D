@@ -11,7 +11,7 @@ test('chọn ca, chuẩn bị, trò chuyện, thử lại khi lỗi, tải lại
   await page.goto('/login');
   await page.getByLabel('Tên đăng nhập').fill(USER.username);
   await page.getByLabel('Mật khẩu').fill(USER.password);
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await page.getByRole('button', { name: 'Đăng nhập', exact: true }).click();
   await expect(page).toHaveURL(/\/student$/);
 
   // SCR-04 Thư viện ca

@@ -125,6 +125,12 @@ Bài viết là nội dung tĩnh trong [apps/web/src/features/blog/posts.ts](app
 - Mỗi trang chỉ nhận tài khoản đúng vai trò. Đăng nhập nhầm trang thì hệ thống báo và chỉ đường sang trang đúng, không tạo phiên đăng nhập.
 - Cuối mỗi trang đăng nhập có thẻ chuyển sang trang của vai trò khác.
 
+### Đăng nhập trải nghiệm
+
+Nút **Đăng nhập trải nghiệm** ở trang chủ và các trang đăng nhập mở ba lựa chọn vai trò, bấm là vào thẳng tài khoản mẫu `sinhvien1`, `giangvien` hoặc `admin` mà không cần mật khẩu. Nút chỉ hiện khi API có `DEMO_LOGIN_ENABLED=true`. Bản demo bật sẵn, `deploy/compose.yaml` mặc định tắt.
+
+Không bật ở hệ thống có dữ liệu thật: bất kỳ ai mở được trang đều vào được quyền quản trị.
+
 ### Người dùng có tài khoản bằng cách nào
 
 | Vai trò | Cách có tài khoản |

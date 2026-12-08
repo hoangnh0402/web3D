@@ -79,6 +79,10 @@ if (-not (Test-Path $EnvFile)) {
   [System.IO.File]::WriteAllText($EnvFile, (Get-Content $Template -Raw -Encoding UTF8), (New-Object System.Text.UTF8Encoding $false))
   Ok 'Đã tạo cấu hình mới.'
 } else { Ok 'Dùng cấu hình đã có.' }
+# Cấu hình tạo từ bản cũ chưa có dòng này: thêm vào để hiện nút Đăng nhập trải nghiệm
+if (-not (Select-String -Path $EnvFile -Pattern '^DEMO_LOGIN_ENABLED=' -Quiet)) {
+  [System.IO.File]::AppendAllText($EnvFile, "`nDEMO_LOGIN_ENABLED=true`n")
+}
 
 # ---------- 4. Build và khởi động ----------
 Step 4 'Build và khởi động web (lần đầu lâu nhất, hãy chờ)'
