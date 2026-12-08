@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ChevronDown, LogIn } from 'lucide-react';
 import { ROLE_LOGIN, ROLES } from '@lab-fourt/shared';
 import { PORTAL } from '@/components/role-portals';
 import { BrandMark, BrandName } from '@/components/ui';
 import { landingFor, useMe } from '@/lib/auth';
+import { useDismiss } from '@/lib/use-dismiss';
 
 /** Đầu trang công khai: thương hiệu, liên kết mục, nút Đăng nhập mở ba lựa chọn vai trò */
 export const PublicHeader = () => {
@@ -14,22 +15,7 @@ export const PublicHeader = () => {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
 
-  // Đóng menu khi bấm ra ngoài hoặc nhấn Esc
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
-    };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [open]);
+  useDismiss(open, box, setOpen);
 
   return (
     <header className="pub-head">

@@ -16,3 +16,18 @@ test('vào thẳng cả ba vai trò từ trang chủ, không cần mật khẩu'
     await expect(page.getByRole('heading').first()).toBeVisible();
   }
 });
+
+test('ở trang đăng nhập của vai trò nào thì vào thẳng vai trò đó', async ({ page, context }) => {
+  const options = await (await page.request.get('/api/auth/options')).json();
+  test.skip(!options.demoLoginEnabled, 'API chưa bật DEMO_LOGIN_ENABLED');
+  for (const [login, url] of [
+    ['/login', /\/student$/],
+    ['/login/giang-vien', /\/lecturer$/],
+    ['/login/quan-tri', /\/admin$/],
+  ] as const) {
+    await context.clearCookies();
+    await page.goto(login);
+    await page.getByRole('button', { name: 'Đăng nhập trải nghiệm' }).click();
+    await expect(page).toHaveURL(url);
+  }
+});

@@ -127,7 +127,7 @@ Bài viết là nội dung tĩnh trong [apps/web/src/features/blog/posts.ts](app
 
 ### Đăng nhập trải nghiệm
 
-Nút **Đăng nhập trải nghiệm** ở trang chủ và các trang đăng nhập mở ba lựa chọn vai trò, bấm là vào thẳng tài khoản mẫu `sinhvien1`, `giangvien` hoặc `admin` mà không cần mật khẩu. Nút chỉ hiện khi API có `DEMO_LOGIN_ENABLED=true`. Bản demo bật sẵn, `deploy/compose.yaml` mặc định tắt.
+Nút **Đăng nhập trải nghiệm** vào thẳng tài khoản mẫu `sinhvien1`, `giangvien` hoặc `admin` mà không cần mật khẩu. Ở trang chủ, nút mở ba lựa chọn vai trò; ở trang đăng nhập của một vai trò, bấm là vào luôn vai trò đó. Nút chỉ hiện khi API có `DEMO_LOGIN_ENABLED=true`. Bản demo bật sẵn, `deploy/compose.yaml` mặc định tắt.
 
 Không bật ở hệ thống có dữ liệu thật: bất kỳ ai mở được trang đều vào được quyền quản trị.
 

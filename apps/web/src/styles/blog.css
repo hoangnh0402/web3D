@@ -158,13 +158,25 @@
 }
 /* Đăng nhập trải nghiệm: dùng ở trang chủ và các trang đăng nhập */
 .demo-login {
-  display: grid;
-  gap: 10px;
+  position: relative;
   width: 100%;
   text-align: left;
 }
 .demo-login > .btn {
+  width: 100%;
   justify-content: center;
+}
+/* Menu nổi rộng bằng nút, đè lên nội dung bên dưới */
+.demo-login > .pub-menu {
+  left: 0;
+  right: 0;
+  width: auto;
+  z-index: 20;
+}
+/* Khối đầu trang nằm trên danh sách bài viết để menu không bị che */
+.pub-hero {
+  position: relative;
+  z-index: 2;
 }
 .demo-login button:disabled {
   cursor: default;

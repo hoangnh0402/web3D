@@ -26,7 +26,7 @@ export const LoginPortal = ({ portal }: { portal: Role }) => {
   return (
     <AuthLayout title={p.title} lead={p.lead}>
       <h2>{p.heading}</h2>
-      <DemoLogin />
+      <DemoLogin role={portal} />
       <LoginForm
         portal={portal}
         onSubmit={(v) => login.mutate(v)}
