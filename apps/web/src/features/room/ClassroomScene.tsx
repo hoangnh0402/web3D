@@ -382,14 +382,14 @@ const Room = ({ place, kind }: { place: Place; kind: Look['kind'] }) => {
 
 const VIEWS: Record<Place, { cam: [number, number, number]; look: number }> = {
   classroom: { cam: [0.55, 1.62, 2.7], look: 0.82 },
-  corner: { cam: [0.3, 1.38, 1.85], look: 0.9 },
+  corner: { cam: [0.4, 1.45, 2.55], look: 0.84 },
   office: { cam: [0.2, 1.3, 2.6], look: 0.72 },
 };
 
 const CameraRig = ({ place, height, yaw, pitch }: { place: Place; height: number; yaw: React.RefObject<number>; pitch: React.RefObject<number> }) => {
   const { camera, size } = useThree();
   const cur = useRef({ y: 0, p: 0, pos: new THREE.Vector3(...VIEWS[place].cam) });
-  const turn = useMemo(() => ({ base: new THREE.Quaternion(), euler: new THREE.Euler(0, 0, 0, 'YXZ'), q: new THREE.Quaternion(), tmp: new THREE.Object3D() }), []);
+  const turn = useMemo(() => ({ base: new THREE.Quaternion(), euler: new THREE.Euler(0, 0, 0, 'YXZ'), q: new THREE.Quaternion(), tmp: new THREE.Camera() }), []);
   useFrame((_, dt) => {
     const v = VIEWS[place];
     const k = 1 - Math.exp(-dt * 3);
@@ -403,6 +403,7 @@ const CameraRig = ({ place, height, yaw, pitch }: { place: Place; height: number
       cam.updateProjectionMatrix();
     }
     camera.position.copy(cur.current.pos);
+    // Dùng Camera để tính hướng: lookAt của Object3D thường quay trục +z về mục tiêu, còn máy quay nhìn theo trục -z
     turn.tmp.position.copy(cur.current.pos);
     turn.tmp.lookAt(0, height * v.look, 0);
     turn.base.copy(turn.tmp.quaternion);

@@ -498,7 +498,7 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
           )}
         </section>
 
-        <section className="talk" aria-label="Hội thoại">
+        <section className={ped ? 'talk with-tools' : 'talk'} aria-label="Hội thoại">
           <div className="talk-head">
             <div>
               <b>{c.title}</b>

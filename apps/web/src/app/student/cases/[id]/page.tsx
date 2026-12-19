@@ -81,8 +81,7 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
                 )}
                 <span className="badge brand">
                   <UserRound size={13} aria-hidden />
-                  {who}
-                  {d.grade ? `, lớp ${d.grade}` : ''}
+                  {`${who}${d.grade ? `, lớp ${d.grade}` : ''}`}
                 </span>
                 <span className="badge">{DIFFICULTY_LABELS[d.difficulty] ?? `Mức ${d.difficulty}`}</span>
                 <span className="badge">Tối đa {d.maxDurationMin} phút</span>
