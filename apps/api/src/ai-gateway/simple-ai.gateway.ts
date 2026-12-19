@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { deriveLegacySkillLevels, type Emotion } from '@lab-fourt/shared';
 import { buildLocalBaremEvaluation } from './barem-prompt';
+import { buildLocalPedagogyAssessment, isPedagogyProfile, simplePedagogyTurn } from './pedagogy-guidance';
 import type {
   AiGateway,
   AiHealth,
@@ -11,7 +12,6 @@ import type {
   SttRequest,
   SttResult,
 } from './ai-gateway.types';
-import { sampleRubricMarkdown } from './rubric-markdown.sample';
 
 type RecordValue = Record<string, unknown>;
 
@@ -43,6 +43,20 @@ const SUPPORT_WORDS = /ai|người nào|giúp đỡ|ủng hộ|bạn bè|gia đ�
 @Injectable()
 export class SimpleAiGateway implements AiGateway {
   async clientTurn(req: ClientTurnRequest, onDelta?: (text: string) => void, signal?: AbortSignal): Promise<ClientTurnDone> {
+    if (isPedagogyProfile(req.caseProfile)) {
+      const r = simplePedagogyTurn(req);
+      for (const token of r.text.split(/(?<=\s)/)) {
+        await wait(18, signal);
+        onDelta?.(token);
+      }
+      return {
+        text: r.text,
+        emotion: r.emotion,
+        clientState: r.clientState,
+        riskFlag: r.risky ? { level: 'HIGH', reason: 'Hội thoại nhắc tới nguy cơ an toàn' } : null,
+        usage: { model: 'simple-local', inputTokens: 0, outputTokens: r.text.length },
+      };
+    }
     const profile = asRecord(req.caseProfile);
     const state = asRecord(req.clientState);
     const student = req.utterance.content.trim();
@@ -103,6 +117,15 @@ export class SimpleAiGateway implements AiGateway {
   }
 
   async assess(req: AssessmentRequest): Promise<AssessmentResult> {
+    if (req.activity === 'PEDAGOGY') {
+      return {
+        ...buildLocalPedagogyAssessment(
+          req.transcript,
+          'Nhận xét của AI cục bộ chỉ mang tính tham khảo cho môi trường phát triển; cần giảng viên xem xét.',
+        ),
+        usage: { model: 'simple-local' },
+      };
+    }
     const student = req.transcript.filter((line) => line.speaker === 'STUDENT');
     const rubricEvaluation = buildLocalBaremEvaluation(req.transcript);
     return {
@@ -126,7 +149,6 @@ export class SimpleAiGateway implements AiGateway {
       ],
       practiceGoals: ['Dùng thêm phản hồi cảm xúc và tóm lược kiểm tra lại'],
       limitationNote: 'Điểm AI cục bộ chỉ mang tính tham khảo cho môi trường phát triển; cần giảng viên xem xét để có đánh giá chính thức.',
-      rubricMarkdown: sampleRubricMarkdown(req.barem, req.transcript, 'Bản AI local'),
       usage: { model: 'simple-local' },
     };
   }

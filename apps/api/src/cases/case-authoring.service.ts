@@ -1,8 +1,11 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   caseEditorSchema,
+  ALL_SKILL_CODES,
+  AVATAR_KEYS,
   missingForPublish,
-  SKILL_CODES,
+  PEDAGOGY_RUBRIC_VERSION,
+  skillsFor,
   type AuthoringCase,
   type AuthoringCaseRow,
   type CaseEditorData,
@@ -16,6 +19,23 @@ const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
 /** Dữ liệu biểu mẫu thành hồ sơ ca theo docs/srs/04 mục 5, gửi nguyên cho dịch vụ AI */
 export const toProfile = (d: CaseEditorData): Prisma.InputJsonValue => ({
+  ...(d.activity === 'PEDAGOGY'
+    ? {
+        activity: 'PEDAGOGY',
+        counterpartRole: d.counterpartRole === 'CLIENT' ? 'STUDENT' : d.counterpartRole,
+        ...(d.grade !== null ? { grade: d.grade } : {}),
+        topicGroup: d.topicGroup,
+        situation: d.situation,
+        location: d.location,
+        learnerRole: d.learnerRole,
+        task: d.task,
+        canTalkPrivately: d.canTalkPrivately,
+        privateTalkResponse: d.privateTalkResponse,
+        reactions: d.reactions.filter((r) => r.teacherMove),
+      }
+    : d.topicGroup
+      ? { topicGroup: d.topicGroup }
+      : {}),
   clientName: d.clientName,
   ...(d.clientAge !== null ? { clientAge: d.clientAge } : {}),
   summary: d.summary,
@@ -39,12 +59,28 @@ export const fromVersion = (title: string, v: CaseVersion): CaseEditorData => {
   const p = (v.profile ?? {}) as Record<string, unknown>;
   const persona = (p.persona ?? {}) as Record<string, unknown>;
   const opening = (p.opening ?? {}) as Record<string, unknown>;
+  const pedagogy = p.activity === 'PEDAGOGY';
   return caseEditorSchema.parse({
     title,
+    activity: pedagogy ? 'PEDAGOGY' : 'COUNSELING',
+    counterpartRole: pedagogy && typeof p.counterpartRole === 'string' ? p.counterpartRole : pedagogy ? 'STUDENT' : 'CLIENT',
+    grade: typeof p.grade === 'number' ? p.grade : null,
+    topicGroup: str(p.topicGroup),
+    situation: str(p.situation),
+    location: str(p.location),
+    learnerRole: str(p.learnerRole),
+    task: str(p.task),
+    canTalkPrivately: p.canTalkPrivately === true,
+    privateTalkResponse: str(p.privateTalkResponse),
+    reactions: (Array.isArray(p.reactions) ? p.reactions : []).map((r: Record<string, unknown>) => ({
+      teacherMove: str(r.teacherMove),
+      response: str(r.response),
+      keep: str(r.keep),
+    })),
     clientName: str(p.clientName),
     clientAge: typeof p.clientAge === 'number' ? p.clientAge : null,
     summary: str(p.summary),
-    avatarKey: ['a', 'b', 'c'].includes(v.avatarKey) ? v.avatarKey : 'a',
+    avatarKey: (AVATAR_KEYS as readonly string[]).includes(v.avatarKey) ? v.avatarKey : pedagogy ? 'k2m' : 'a',
     difficulty: Math.min(3, Math.max(1, v.difficulty)),
     maxDurationMin: v.maxDurationMin,
     skills: v.skills,
@@ -62,7 +98,7 @@ export const fromVersion = (title: string, v: CaseVersion): CaseEditorData => {
     emotionalArc: str(p.emotionalArc),
     safetyBoundaries: strings(p.safetyBoundaries),
     assessmentCriteria: (Array.isArray(p.assessmentCriteria) ? p.assessmentCriteria : [])
-      .filter((c: Record<string, unknown>) => SKILL_CODES.includes(c.skill as never))
+      .filter((c: Record<string, unknown>) => ALL_SKILL_CODES.includes(c.skill as never))
       .map((c: Record<string, unknown>) => ({ skill: c.skill, observableBehaviors: strings(c.observableBehaviors) })),
     contentReviewed: v.contentReviewStatus === 'APPROVED',
   });
@@ -70,7 +106,11 @@ export const fromVersion = (title: string, v: CaseVersion): CaseEditorData => {
 
 const versionData = (d: CaseEditorData) => ({
   profile: toProfile(d),
-  rubric: { skills: [...SKILL_CODES], levels: [1, 2, 3, 4] },
+  rubric: {
+    ...(d.activity === 'PEDAGOGY' ? { version: PEDAGOGY_RUBRIC_VERSION } : {}),
+    skills: [...skillsFor(d.activity)],
+    levels: [1, 2, 3, 4],
+  },
   difficulty: d.difficulty,
   skills: d.skills,
   maxDurationMin: d.maxDurationMin,

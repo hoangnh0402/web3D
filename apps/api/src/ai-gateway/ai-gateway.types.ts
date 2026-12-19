@@ -1,4 +1,4 @@
-import type { BaremCriterionCode, BaremCriterionStatus, Emotion, Rubric, SevereWarningType, SkillCode } from '@lab-fourt/shared';
+import type { Activity, BaremCriterionCode, BaremCriterionStatus, Emotion, Rubric, SevereWarningType, SkillCode, TalkSetting } from '@lab-fourt/shared';
 
 /** Hợp đồng với dịch vụ AI và STT theo docs/srs/07. Phần web chỉ phụ thuộc vào các kiểu này. */
 
@@ -17,6 +17,12 @@ export interface ClientTurnRequest {
   clientState: unknown;
   history: TranscriptLine[];
   utterance: { seq: number; content: string; inputMode: 'VOICE' | 'TEXT' };
+  /**
+   * Chỉ có ở phòng sư phạm với học sinh. setting là ngữ cảnh trước lượt này.
+   * invite khác null khi giáo viên vừa mời trao đổi riêng: backend đã quyết học sinh đồng ý hay còn do dự,
+   * dịch vụ AI chỉ cần nói đúng như vậy.
+   */
+  scene?: { setting: TalkSetting | null; invite: 'ACCEPT' | 'HESITATE' | null };
 }
 
 export interface Usage {
@@ -37,9 +43,11 @@ export interface AssessmentRequest {
   requestId: string;
   sessionId: string;
   caseProfile: unknown;
-  rubric: { skills: SkillCode[]; levels: number[] };
-  /** Barem chấm điểm đầy đủ (nhóm A/B/C, tiêu chí, trọng số, thang mức) để AI lập bảng chấm chi tiết */
-  barem: Rubric;
+  /** Loại hoạt động. PEDAGOGY chấm theo 5 tiêu chí sư phạm trong rubric.skills, không dùng barem. */
+  activity: Activity;
+  rubric: { skills: SkillCode[]; levels: number[]; version?: string };
+  /** Barem chấm điểm tham vấn đầy đủ (nhóm A/B/C, tiêu chí, trọng số, thang mức). Không có ở phòng sư phạm. */
+  barem?: Rubric;
   transcript: TranscriptLine[];
 }
 

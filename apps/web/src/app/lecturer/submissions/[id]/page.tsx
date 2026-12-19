@@ -8,8 +8,12 @@ import {
   BAREM_LEVEL_DESCRIPTORS,
   BAREM_STATUS_LABELS,
   computeBaremSummary,
+  COUNTERPART_LABELS,
+  PEDAGOGY_LEVELS,
+  PEDAGOGY_SKILL_HINTS,
   SKILL_LABELS,
   SKILL_LEVELS,
+  type PedagogySkillCode,
   type BaremCriterionCode,
   type BaremCriterionStatus,
   type LecturerBaremItemInput,
@@ -46,6 +50,7 @@ const choiceToItem = (code: BaremCriterionCode, choice: ChoiceValue, note: strin
 const ReviewForm = ({ id, data }: { id: string; data: SubmissionReview }) => {
   const save = useSaveReview(id);
   const rubric = data.report.rubric ?? null;
+  const ped = data.report.activity === 'PEDAGOGY';
   const [focus, setFocus] = useState<number | null>(null);
   const [comment, setComment] = useState(data.report.lecturerComment ?? '');
 
@@ -148,7 +153,9 @@ const ReviewForm = ({ id, data }: { id: string; data: SubmissionReview }) => {
           <h2>Transcript</h2>
           <div className="log">
             {data.messages.map((m) => (
-              <MsgLine key={m.seq} m={m} focus={focus === m.seq} clientName={data.report.clientName} you="Sinh viên" />
+              <MsgLine key={m.seq} m={m} focus={focus === m.seq} clientName={ped ? `${COUNTERPART_LABELS[data.report.counterpartRole]} ${data.report.clientName}` : data.report.clientName}
+                you={ped ? 'Sinh viên (giáo viên)' : 'Sinh viên'}
+              />
             ))}
           </div>
         </section>
@@ -233,16 +240,19 @@ const ReviewForm = ({ id, data }: { id: string; data: SubmissionReview }) => {
             ))
           ) : (
             <section className="panel stack">
-              <h2>Đánh giá theo kỹ năng</h2>
+              <h2>{ped ? 'Đánh giá theo tiêu chí sư phạm' : 'Đánh giá theo kỹ năng'}</h2>
               <p className="small muted">Đề xuất của AI được giữ nguyên. Mức bạn chọn lưu riêng và hiển thị cho sinh viên.</p>
               <div>
                 {data.report.scores.map((sc) => (
                   <div className="skill" key={sc.skill}>
                     <h3>{SKILL_LABELS[sc.skill]}</h3>
+                    {ped && sc.skill in PEDAGOGY_SKILL_HINTS && (
+                      <p className="small muted">{PEDAGOGY_SKILL_HINTS[sc.skill as PedagogySkillCode]}</p>
+                    )}
                     <div className="compare">
                       <div>
                         <div className="small muted">AI đề xuất</div>
-                        <Meter level={sc.level} compact />
+                        <Meter level={sc.level} compact pedagogy={ped} />
                       </div>
                       <div className="field">
                         <label htmlFor={`lv-${sc.skill}`} className="small">
@@ -255,7 +265,7 @@ const ReviewForm = ({ id, data }: { id: string; data: SubmissionReview }) => {
                           onChange={(e) => setLevels((l) => ({ ...l, [sc.skill]: e.target.value ? Number(e.target.value) : null }))}
                         >
                           <option value="">Chưa đánh giá</option>
-                          {Object.entries(SKILL_LEVELS).map(([n, name]) => (
+                          {Object.entries(ped ? PEDAGOGY_LEVELS : SKILL_LEVELS).map(([n, name]) => (
                             <option key={n} value={n}>
                               {n}. {name}
                             </option>

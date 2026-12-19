@@ -14,5 +14,6 @@ export const toMessageDto = (m: Message): MessageDto => ({
   sttEdited: m.sttEdited,
   emotion: m.emotion,
   clientTurnId: m.clientTurnId,
+  setting: m.setting,
   createdAt: m.createdAt.toISOString(),
 });

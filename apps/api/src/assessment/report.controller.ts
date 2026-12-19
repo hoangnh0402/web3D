@@ -36,7 +36,15 @@ export class ReportController {
     return this.reports.saveReflection(id, user, body);
   }
 
-  /** FR-RPT-02: chỉ quản trị viên chạy lại báo cáo lỗi */
+  /** Người học tạo lại báo cáo lỗi của phiên mình (tài liệu mở rộng sư phạm mục 8.2) */
+  @Roles('STUDENT', 'LECTURER')
+  @Post('sessions/:id/report/regenerate')
+  @HttpCode(202)
+  regenerate(@Param('id', uuid) id: string, @CurrentUser() user: SessionUser) {
+    return this.reports.regenerate(id, user);
+  }
+
+  /** FR-RPT-02: quản trị viên chạy lại báo cáo lỗi của mọi phiên */
   @Roles('ADMIN')
   @Post('assessments/:sessionId/rerun')
   @HttpCode(202)

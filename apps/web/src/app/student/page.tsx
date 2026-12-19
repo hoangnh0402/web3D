@@ -2,12 +2,39 @@
 
 import Link from 'next/link';
 import { CalendarClock, Check, PencilLine, Play, PlayCircle } from 'lucide-react';
-import { DEFAULT_REFLECTION_QUESTIONS } from '@lab-fourt/shared';
+import { COUNTERPART_LABELS, DEFAULT_REFLECTION_QUESTIONS } from '@lab-fourt/shared';
 import { PageHead } from '@/components/ui';
 import { useMe } from '@/lib/auth';
-import { DIFFICULTY_LABELS, fmtDateTime, useActiveSession, useCases, useSessions } from '@/lib/sessions';
+import { DIFFICULTY_LABELS, fmtDateTime, libraryHref, useActiveSession, useCases, useSessions } from '@/lib/sessions';
+import { roomImage } from '@/features/room/RoomView';
 import { useReport } from '@/lib/reports';
 import { fmtDue, useMyAssignments } from '@/lib/assignments';
+
+/** Hai hoạt động thực hành, đặt cạnh nhau cùng cách trình bày (tài liệu mở rộng sư phạm mục 4.1) */
+const ActivityCards = () => (
+  <section className="activity-cards" aria-label="Chọn hoạt động">
+    <article className="activity-card">
+      <div className="pic" aria-hidden style={{ backgroundImage: `url("${roomImage('a')}")` }} />
+      <div>
+        <h2>Tham vấn tâm lý</h2>
+        <p className="small muted">Bạn là người tham vấn. Lắng nghe thân chủ AI và giúp họ tự làm rõ điều đang gặp phải.</p>
+        <Link className="btn secondary sm" href={libraryHref('COUNSELING')}>
+          Chọn ca tham vấn
+        </Link>
+      </div>
+    </article>
+    <article className="activity-card">
+      <div className="pic" aria-hidden style={{ backgroundImage: `url("${roomImage('k2m', 'NEUTRAL', 'CLASS', 'Minh')}")` }} />
+      <div>
+        <h2>Tình huống sư phạm</h2>
+        <p className="small muted">Bạn là giáo viên. Hãy trò chuyện với học sinh AI và tìm cách giải quyết một sự việc trong lớp.</p>
+        <Link className="btn primary sm" href={libraryHref('PEDAGOGY')}>
+          Chọn tình huống
+        </Link>
+      </div>
+    </article>
+  </section>
+);
 
 const firstName = (full: string) => full.trim().split(/\s+/).at(-1) ?? full;
 
@@ -88,7 +115,7 @@ export default function StudentHome() {
             <span className="kicker">Bài được giao</span>
             <h2>{nextAssignment.title}</h2>
             <p>
-              Phiên tối đa {nextAssignment.maxDurationMin} phút với thân chủ {nextAssignment.clientName}
+              Phiên tối đa {nextAssignment.maxDurationMin} phút với {nextAssignment.clientName}
             </p>
             <div className="meta">
               <span>
@@ -114,7 +141,7 @@ export default function StudentHome() {
               <span className="kicker">Gợi ý hôm nay</span>
               <h2>{next.title}</h2>
               <p>
-                Phiên tối đa {next.maxDurationMin} phút với thân chủ {next.clientName}
+                Phiên tối đa {next.maxDurationMin} phút với {COUNTERPART_LABELS[next.counterpartRole].toLowerCase()} {next.clientName}
               </p>
               <div className="actions">
                 <Link className="btn primary lg" href={`/student/cases/${next.id}`}>
@@ -126,6 +153,8 @@ export default function StudentHome() {
           </section>
         )
       )}
+      {/* Người đang có phiên dở chỉ thấy lời nhắc quay lại, không bị đưa sang phòng khác */}
+      {!active.data && <ActivityCards />}
       {!!assignments.data?.length && (
         <section className="panel lift stack" aria-label="Bài được giao">
           <h2>Bài được giao</h2>
@@ -180,7 +209,7 @@ export default function StudentHome() {
                 <div className="grow">
                   <b>{c.title}</b>
                   <div className="small muted">
-                    Thân chủ {c.clientName}, {c.maxDurationMin} phút
+                    {COUNTERPART_LABELS[c.counterpartRole]} {c.clientName}, {c.maxDurationMin} phút
                   </div>
                 </div>
                 <span className="badge">{DIFFICULTY_LABELS[c.difficulty] ?? `Mức ${c.difficulty}`}</span>

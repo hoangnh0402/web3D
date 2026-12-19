@@ -11,6 +11,8 @@ import { SessionAccessService, type LoadedSession } from './session-access.servi
 import { SessionEventsService } from './session-events.service';
 import { SessionLifecycleService } from './session-lifecycle.service';
 import { toMessageDto } from './session.mapper';
+import { settingOf } from './session-setting';
+import { counterpartOf, profileForAi, readProfile } from '../cases/case-profile';
 
 /** Thời gian chờ và số lần thử lại theo docs/srs/07 mục 7 (giá trị đề xuất, chờ thống nhất với đầu mối AI) */
 export const AI_LIMITS = { firstTokenMs: 15_000, totalMs: 60_000, retries: 2, backoffMs: 1_000 };
@@ -18,6 +20,17 @@ export const AI_LIMITS = { firstTokenMs: 15_000, totalMs: 60_000, retries: 2, ba
 class AiTimeout extends Error {}
 
 const json = (v: unknown) => (v === null || v === undefined ? Prisma.DbNull : (v as Prisma.InputJsonValue));
+const asRecord = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+
+/**
+ * Học sinh có nhận lời ra trao đổi riêng không (mục 6.1). Backend tự quyết để nhãn Trước lớp / Trao đổi riêng
+ * nhất quán, không phụ thuộc vào dịch vụ AI. Hồ sơ đặt privateTalkHesitations là số lần do dự trước khi đồng ý.
+ */
+export const decideInvite = (profile: unknown, invitesSoFar: number): 'ACCEPT' | 'HESITATE' => {
+  const raw = asRecord(profile).privateTalkHesitations;
+  const hesitations = typeof raw === 'number' && raw >= 0 ? Math.min(raw, 3) : 0;
+  return invitesSoFar >= hesitations ? 'ACCEPT' : 'HESITATE';
+};
 
 /**
  * Xử lý một lượt hội thoại (docs/srs/05 mục 4):
@@ -73,6 +86,12 @@ export class ConversationService {
       throw new ConflictException('Lượt trước chưa có phản hồi. Hãy bấm Thử lại trước khi gửi lượt mới.');
     }
 
+    const profile = readProfile(session.caseVersion.profile);
+    const usesSetting = profile.activity === 'PEDAGOGY' && counterpartOf(profile) === 'STUDENT';
+    const setting = settingOf(session.clientState, usesSetting);
+    // Chỉ mời trao đổi riêng khi ca cho phép và đang ở trước lớp
+    const inviting = input.intent === 'INVITE_PRIVATE' && usesSetting && profile.canTalkPrivately && setting === 'CLASS';
+
     const message = await this.prisma.$transaction(async (tx) => {
       // Khóa dòng phiên để hai yêu cầu cùng lúc không lấy trùng số thứ tự lượt
       await tx.$queryRaw`SELECT id FROM practice_sessions WHERE id = ${sessionId}::uuid FOR UPDATE`;
@@ -91,9 +110,16 @@ export class ConversationService {
           sttConfidence: input.inputMode === 'VOICE' ? (input.sttConfidence ?? null) : null,
           sttEdited: input.inputMode === 'VOICE' ? (input.sttEdited ?? false) : false,
           clientTurnId: input.clientTurnId,
+          setting,
         },
       });
-      await tx.practiceSession.update({ where: { id: sessionId }, data: { lastActivityAt: new Date() } });
+      await tx.practiceSession.update({
+        where: { id: sessionId },
+        data: {
+          lastActivityAt: new Date(),
+          ...(inviting ? { clientState: json({ ...asRecord(session.clientState), pendingInvite: (max._max.seq ?? 0) + 1 }) } : {}),
+        },
+      });
       return created;
     });
 
@@ -147,13 +173,20 @@ export class ConversationService {
         ...(m.inputMode ? { inputMode: m.inputMode } : {}),
         ...(m.sttConfidence !== null ? { sttConfidence: m.sttConfidence } : {}),
       }));
+    const profile = readProfile(session.caseVersion.profile);
+    const usesSetting = profile.activity === 'PEDAGOGY' && counterpartOf(profile) === 'STUDENT';
+    const state = asRecord(session.clientState);
+    const setting = settingOf(session.clientState, usesSetting);
+    const invites = typeof state.invites === 'number' ? state.invites : 0;
+    const invite = usesSetting && state.pendingInvite === last.seq && setting === 'CLASS' ? decideInvite(session.caseVersion.profile, invites) : null;
     const request = {
       requestId: randomUUID(),
       sessionId,
-      caseProfile: session.caseVersion.profile,
+      caseProfile: profileForAi(session.caseVersion.profile),
       clientState: session.clientState,
       history,
       utterance: { seq: last.seq, content: last.content, inputMode: last.inputMode ?? 'TEXT' },
+      ...(usesSetting ? { scene: { setting, invite } } : {}),
     };
 
     const started = Date.now();
@@ -184,15 +217,27 @@ export class ConversationService {
     }
     if (controller.signal.aborted) return;
 
+    // Backend giữ ngữ cảnh của phòng sư phạm, dịch vụ AI chỉ giữ phần trạng thái của riêng nó
+    const nextSetting = invite === 'ACCEPT' ? 'PRIVATE' : setting;
+    const nextState = usesSetting
+      ? { ...asRecord(done.clientState), setting: nextSetting, invites: invite ? invites + 1 : invites, pendingInvite: null }
+      : done.clientState;
     const reply = await this.prisma.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM practice_sessions WHERE id = ${sessionId}::uuid FOR UPDATE`;
       const max = await tx.message.aggregate({ where: { sessionId }, _max: { seq: true } });
       const created = await tx.message.create({
-        data: { sessionId, seq: (max._max.seq ?? 0) + 1, speaker: 'CLIENT', content: done.text, emotion: done.emotion ?? null },
+        data: {
+          sessionId,
+          seq: (max._max.seq ?? 0) + 1,
+          speaker: 'CLIENT',
+          content: done.text,
+          emotion: done.emotion ?? null,
+          setting: nextSetting,
+        },
       });
       await tx.practiceSession.update({
         where: { id: sessionId },
-        data: { clientState: json(done.clientState), lastActivityAt: new Date() },
+        data: { clientState: json(nextState), lastActivityAt: new Date() },
       });
       return created;
     });

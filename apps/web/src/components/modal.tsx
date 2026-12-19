@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 /** Hộp thoại xác nhận, cùng giao diện với prototype. Esc hoặc bấm ra ngoài để đóng. */
@@ -25,7 +26,9 @@ export const Modal = ({
     ref.current?.focus();
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
-  return (
+  // Gắn thẳng vào body: hộp thoại nằm trong .panel (có backdrop-filter) sẽ bị khung đó giữ lại và cắt mất phần đầu
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <div
       className="modal-back"
       role="dialog"
@@ -45,6 +48,7 @@ export const Modal = ({
         <div className="body">{children}</div>
         <footer>{footer}</footer>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };

@@ -9,12 +9,13 @@ import {
   computeBaremSummary,
   computeCriterionScore,
   deriveLegacySkillLevels,
+  PEDAGOGY_RUBRIC_VERSION,
+  skillsFor,
   renderBaremMarkdown,
   RUBRIC,
   RUBRIC_MARKDOWN_MAX,
   SEVERE_WARNING_LABELS,
   severeWarningTypeSchema,
-  SKILL_CODES,
   skillCodeSchema,
   type BaremCriterionCode,
   type BaremCriterionEvaluationDto,
@@ -25,9 +26,10 @@ import {
 } from '@lab-fourt/shared';
 import { AI_GATEWAY, retryDelay, type AiGateway, type AssessmentResult } from '../ai-gateway/ai-gateway.types';
 import { AUDIT, AuditService } from '../audit/audit.service';
-import type { Prisma } from '../generated/prisma/client';
+import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { verifyEvidence } from './evidence';
+import { activityOf, profileForAi } from '../cases/case-profile';
 
 /** Theo docs/srs/07 mục 7: chờ tối đa 180 giây, thử 3 lần (giá trị đề xuất, chờ thống nhất) */
 export const ASSESS_LIMITS = { timeoutMs: 180_000, attempts: 3, backoffMs: 2_000 };
@@ -130,12 +132,17 @@ export class AssessmentService {
         ...(m.inputMode ? { inputMode: m.inputMode } : {}),
         ...(m.sttConfidence !== null ? { sttConfidence: m.sttConfidence } : {}),
       }));
+    // Phòng sư phạm chấm 5 tiêu chí riêng, không dùng Barem tham vấn (tài liệu mở rộng sư phạm mục 7)
+    const activity = activityOf(session.caseVersion.profile);
+    const pedagogy = activity === 'PEDAGOGY';
+    const skills = skillsFor(activity);
     const request = {
       requestId: randomUUID(),
       sessionId,
-      caseProfile: session.caseVersion.profile,
-      rubric: { skills: [...SKILL_CODES], levels: [1, 2, 3, 4] },
-      barem: RUBRIC,
+      caseProfile: profileForAi(session.caseVersion.profile),
+      activity,
+      rubric: { skills: [...skills], levels: [1, 2, 3, 4], ...(pedagogy ? { version: PEDAGOGY_RUBRIC_VERSION } : {}) },
+      ...(pedagogy ? {} : { barem: RUBRIC }),
       transcript,
     };
 
@@ -171,11 +178,11 @@ export class AssessmentService {
     }
 
     const byseq = new Map(session.messages.map((m) => [m.seq, { id: m.id, content: m.content }]));
-    const rubricReport = this.buildRubricReport(result.rubricEvaluation, byseq);
+    const rubricReport = pedagogy ? null : this.buildRubricReport(result.rubricEvaluation, byseq);
 
     // Giữ tương thích 6 kỹ năng cũ: dùng trực tiếp scores nếu gateway trả, ngược lại suy ra từ 18 tiêu chí Barem
     const rawLegacyScores =
-      result.scores.length > 0
+      result.scores.length > 0 || !rubricReport
         ? result.scores
         : deriveLegacySkillLevels(
             rubricReport.criteria.map((c) => ({
@@ -189,7 +196,7 @@ export class AssessmentService {
             })),
           );
 
-    const scores = SKILL_CODES.map((skill) => {
+    const scores = skills.map((skill) => {
       const s = rawLegacyScores.find((x) => skillCodeSchema.safeParse(x.skill).success && x.skill === skill);
       const verified = (s?.evidence ?? []).map((e) => verifyEvidence(e, byseq)).filter((e) => e !== null);
       const rejected = (s?.evidence.length ?? 0) - verified.length;
@@ -224,16 +231,19 @@ export class AssessmentService {
           reflectionQuestions: result.reflectionQuestions,
           practiceGoals: result.practiceGoals,
           limitationNote: result.limitationNote ?? null,
-          rubricMarkdown:
-            result.rubricMarkdown ??
-            renderBaremMarkdown(rubricReport, {
-              strengths: result.strengths.slice(0, 3),
-              improvements: result.improvements.slice(0, 3),
-              practiceGoals: result.practiceGoals,
-            }),
-          rubricVersion: RUBRIC.version,
+          // Có đánh giá Barem có cấu trúc thì dựng Markdown từ chính báo cáo đó, để trang báo cáo và trang chi tiết barem
+          // luôn cùng một số liệu. Markdown do AI gửi kèm chỉ dùng khi AI không trả đánh giá có cấu trúc.
+          rubricMarkdown: rubricReport
+            ? ((!result.rubricEvaluation ? result.rubricMarkdown : undefined) ??
+              renderBaremMarkdown(rubricReport, {
+                strengths: result.strengths.slice(0, 3),
+                improvements: result.improvements.slice(0, 3),
+                practiceGoals: result.practiceGoals,
+              }))
+            : null,
+          rubricVersion: pedagogy ? PEDAGOGY_RUBRIC_VERSION : RUBRIC.version,
           aiVersion: result.usage?.model ?? null,
-          rubricReport: rubricReport as unknown as Prisma.InputJsonValue,
+          rubricReport: rubricReport ? (rubricReport as unknown as Prisma.InputJsonValue) : Prisma.DbNull,
         },
       });
     });

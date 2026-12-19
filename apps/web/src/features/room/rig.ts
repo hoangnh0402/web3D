@@ -16,11 +16,12 @@ const POSES: Record<Emotion, Pose> = {
   TENSE: { left: [.17, .6, .34], right: [-.17, .6, .34], aimL: OUT, aimR: mirror(OUT), lean: .12, shoulders: .09, contact: .6, away: [.22, .08] },
   RELIEVED: { left: [.2, .59, .2], right: [-.13, .58, .25], aimL: OUT, aimR: mirror(OUT), lean: -.07, shoulders: -.03, contact: .86, away: [.26, .1] },
   HESITANT: { left: [.13, .58, .23], right: [.05, .6, .25], aimL: IN, aimR: mirror(IN), lean: .05, shoulders: .03, contact: .4, away: [.38, .2] },
+  ANGRY: { left: [.17, .6, .34], right: [-.17, .6, .34], aimL: OUT, aimR: mirror(OUT), lean: .14, shoulders: .1, contact: .7, away: [.2, .06] },
 };
 const THINK_AWAY: [number, number] = [.42, -.16];
 
 // Mỗi cảm xúc chọn một động tác ngồi có sẵn làm nền cho thân và đầu, phần tay do IK đảm nhiệm.
-const CLIP: Record<Emotion, string> = { NEUTRAL: 'breathe', ANXIOUS: 'breathe', SAD: 'neutral', TENSE: 'waiting', RELIEVED: 'relaxed', HESITANT: 'breathe' };
+const CLIP: Record<Emotion, string> = { NEUTRAL: 'breathe', ANXIOUS: 'breathe', SAD: 'neutral', TENSE: 'waiting', RELIEVED: 'relaxed', HESITANT: 'breathe', ANGRY: 'waiting' };
 
 const FACE: Record<Emotion, Record<string, number>> = {
   NEUTRAL: { MouthSmile: .06 },
@@ -29,6 +30,7 @@ const FACE: Record<Emotion, Record<string, number>> = {
   TENSE: { BrowDown: .5, MouthPress: .5, EyeSquint: .3 },
   RELIEVED: { MouthSmile: .5, CheekSquint: .3, EyeSquint: .15, BrowInnerUp: .12 },
   HESITANT: { BrowInnerUp: .4, MouthPress: .24, BrowOuterUp: .12, MouthDimple: .14 },
+  ANGRY: { BrowDown: .75, MouthPress: .6, EyeSquint: .35, MouthFrown: .2 },
 };
 const FACE_KEYS = ['BrowInnerUp', 'BrowDown', 'BrowOuterUp', 'CheekSquint', 'EyeSquint', 'EyeWide', 'MouthPress', 'MouthFrown', 'MouthSmile', 'MouthDimple'];
 // Khẩu hình tiếng Việt chủ yếu là các nguyên âm mở, xen phụ âm môi và răng.

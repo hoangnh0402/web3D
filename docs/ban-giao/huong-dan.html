@@ -40,13 +40,15 @@
   /* Bìa */
   .cover { height: 297mm; padding: 26mm 22mm; display: flex; flex-direction: column; background: linear-gradient(160deg, #0B1B4D 0%, #1D4ED8 62%, #5DB2FF 100%); color: #fff; break-after: page; }
   .cover .brand { display: flex; align-items: center; gap: 4mm; font-weight: 700; letter-spacing: .28em; font-size: 15pt; }
-  .cover .brand svg { width: 16mm; height: 16mm; flex: none; filter: drop-shadow(0 2mm 4mm rgba(0,0,0,.25)); }
+  .cover .brand .mark { width: 17mm; height: 17mm; flex: none; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 2mm 5mm rgba(0,0,0,.25); }
+  .cover .brand .mark img { width: 12.5mm; height: auto; }
+  .cover .brand .word { height: 8mm; width: auto; display: block; filter: brightness(0) invert(1); }
   .cover .brand small { display: block; font-weight: 400; letter-spacing: .02em; font-size: 9.5pt; opacity: .85; margin-top: 1mm; }
   .logo-row { display: flex; gap: 6mm; align-items: center; break-inside: avoid; }
   .logo-row img { width: 26mm; height: 26mm; flex: none; }
   .cover h1 { color: #fff; font-size: 34pt; font-weight: 700; margin: 32mm 0 6mm; line-height: 1.15; }
   .cover .sub { font-size: 14pt; opacity: .92; max-width: 140mm; }
-  .cover img { margin-top: 14mm; width: 100%; border-radius: 6mm; box-shadow: 0 10mm 24mm rgba(0,0,0,.35); }
+  .cover > img { margin-top: 14mm; width: 100%; border-radius: 6mm; box-shadow: 0 10mm 24mm rgba(0,0,0,.35); }
   .cover .meta { margin-top: auto; font-size: 10pt; opacity: .85; display: flex; justify-content: space-between; }
 
   /* Khối nhấn */
@@ -105,21 +107,13 @@
 <!-- ================= BÌA ================= -->
 <section class="cover">
   <div class="brand">
-    <svg viewBox="0 0 48 48" aria-hidden="true">
-      <defs><linearGradient id="cg" x1="0.3" y1="0" x2="0.7" y2="1"><stop offset="0" stop-color="#6FB6F2"/><stop offset="1" stop-color="#3E8FDB"/></linearGradient></defs>
-      <circle cx="24" cy="24" r="24" fill="url(#cg)"/>
-      <g transform="translate(24 24) scale(0.8) translate(-24 -24)">
-        <path d="M5 24C9.8 16.4 16.3 12.6 24 12.6S38.2 16.4 43 24C38.2 31.6 31.7 35.4 24 35.4S9.8 31.6 5 24Z" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round"/>
-        <path d="M24 16.6A7.4 7.4 0 1 1 18.4 28.9L16 30.4L17.3 27.1A7.4 7.4 0 0 1 24 16.6Z" fill="#fff"/>
-        <circle cx="24" cy="24" r="3.1" fill="#2F6FEB"/><circle cx="25.4" cy="22.6" r="1" fill="#fff"/>
-      </g>
-    </svg>
-    <div>SEELAB<small>Phòng thực hành tham vấn ảo</small></div>
+    <span class="mark"><img src="../../apps/web/public/brand/seelab-mark.png" alt=""></span>
+    <div><img class="word" src="../../apps/web/public/brand/seelab-wordmark.png" alt="SEELAB"><small>Phòng thực hành tham vấn ảo</small></div>
   </div>
   <h1>Hướng dẫn chạy bản demo<br>và kịch bản quay video</h1>
   <p class="sub">Dành cho người không chuyên về công nghệ: cài một lần, bấm đúp một tệp là web chạy hoàn chỉnh trên máy của bạn. Kèm kịch bản từng cảnh để quay video giới thiệu sản phẩm.</p>
   <img src="anh/12-sv-phong-tham-van.jpg" alt="Phòng tham vấn 3D của SEELAB">
-  <div class="meta"><span>Tài liệu bàn giao</span><span>Phiên bản demo · 27/11/2026</span></div>
+  <div class="meta"><span>Tài liệu bàn giao</span><span>Phiên bản demo · 28/11/2026</span></div>
 </section>
 
 <!-- ================= MỤC LỤC ================= -->
@@ -145,6 +139,7 @@
       <li>Bấm đúp <span class="file">CHAY-DEMO.bat</span>, chờ đến khi cửa sổ báo <b>XONG</b>. Trình duyệt tự mở web.</li>
       <li>Đăng nhập bằng tài khoản ở mục 3.4 và làm theo kịch bản ở mục 7.</li>
       <li>Dùng xong, bấm đúp <span class="file">DUNG-DEMO.bat</span> để tắt.</li>
+      <li>Quên hoặc lỡ đổi mật khẩu demo: bấm đúp <span class="file">DAT-LAI-TAI-KHOAN-DEMO.bat</span> (mục 4).</li>
     </ol>
   </div>
 </section>
@@ -152,18 +147,18 @@
 <!-- ================= 1 ================= -->
 <section class="chapter">
   <h2>1. SEELAB là gì</h2>
-  <p><b>SEELAB</b> là website giúp sinh viên ngành tâm lý luyện kỹ năng tham vấn. Sinh viên bước vào một căn phòng 3D, trò chuyện với một <b>thân chủ do AI đóng vai</b> bằng cách gõ chữ hoặc nói qua micro. Thân chủ trả lời bằng chữ trên màn hình và thay đổi tư thế, cảm xúc theo cuộc trò chuyện. Kết thúc phiên, hệ thống tạo <b>báo cáo đánh giá sáu nhóm kỹ năng</b>, mỗi nhận xét đều dẫn lại đúng câu sinh viên đã nói.</p>
+  <p><b>SEELAB</b> là website giúp sinh viên ngành tâm lý luyện kỹ năng tham vấn. Sinh viên bước vào một căn phòng 3D, trò chuyện với một <b>thân chủ do AI đóng vai</b> bằng cách gõ chữ hoặc nói qua micro. Thân chủ trả lời bằng chữ trên màn hình và thay đổi tư thế, cảm xúc theo cuộc trò chuyện. Kết thúc phiên, hệ thống tạo <b>báo cáo đánh giá sáu nhóm kỹ năng</b>, mỗi nhận xét đều dẫn lại đúng câu sinh viên đã nói. Kèm theo là <b>bảng chấm chi tiết theo barem</b> của bộ môn (18 tiêu chí, thang 100 điểm), xem và in được thành PDF.</p>
   <p>Web có ba vai trò:</p>
   <table>
     <tr><th style="width:24%">Vai trò</th><th>Làm được gì</th></tr>
-    <tr><td><b>Sinh viên</b></td><td>Chọn ca thực hành, trò chuyện với thân chủ AI trong phòng 3D, xem báo cáo, viết phản tư và nộp bài cho giảng viên.</td></tr>
-    <tr><td><b>Giảng viên</b></td><td>Soạn ca mô phỏng, giao bài cho lớp, theo dõi tiến độ, đọc lại hội thoại, chấm và nhận xét bài của sinh viên, xem thống kê kỹ năng của lớp.</td></tr>
+    <tr><td><b>Sinh viên</b></td><td>Chọn ca thực hành, trò chuyện với thân chủ AI trong phòng 3D, xem báo cáo và bảng chấm theo barem, viết phản tư và nộp bài cho giảng viên.</td></tr>
+    <tr><td><b>Giảng viên</b></td><td>Soạn ca mô phỏng, thêm cả lớp bằng cách dán danh sách email, giao bài, theo dõi tiến độ, đọc lại hội thoại, xem bảng chấm theo barem, chấm và nhận xét bài của sinh viên, xem thống kê kỹ năng của lớp.</td></tr>
     <tr><td><b>Quản trị viên</b></td><td>Quản lý tài khoản và lớp, quản lý dữ liệu phiên, cấu hình hệ thống, xem trạng thái và nhật ký thao tác.</td></tr>
   </table>
   <h3>Tên gọi và logo</h3>
   <div class="logo-row">
     <img src="../../apps/web/public/brand/seelab-mark.png" alt="Logo SEELAB">
-    <p style="margin:0"><b>SEELAB</b> ghép từ <i>See</i> (nhìn thấy, thấu hiểu) và <i>Lab</i> (phòng thực hành). Biểu tượng là chữ <b>S</b> ghép từ <b>con mắt</b>, <b>bong bóng lời nói</b> và <b>sóng âm</b>: người tham vấn lắng nghe và nhìn thấy thân chủ qua chính cuộc trò chuyện. Logo xuất hiện ở góc trên trang công khai, trang đăng nhập, cột menu của mọi vai trò và trên tab trình duyệt.</p>
+    <p style="margin:0"><b>SEELAB</b> ghép từ <i>See</i> (nhìn thấy, thấu hiểu) và <i>Lab</i> (phòng thực hành). Biểu tượng là chữ <b>S</b> ghép từ <b>con mắt</b>, <b>bong bóng lời nói</b> và <b>sóng âm</b>: người tham vấn lắng nghe và nhìn thấy thân chủ qua chính cuộc trò chuyện. Logo xuất hiện ở góc trên trang công khai, nổi bật ở trang đăng nhập, ở cột menu của mọi vai trò và trên tab trình duyệt.</p>
   </div>
   <p class="small muted">Tên dự án trước đây là Lab FourT. Một số tên kỹ thuật bên trong (ví dụ mật khẩu demo ở mục 3.4) vẫn giữ chữ "LabFourT"; bạn cứ dùng đúng như tài liệu ghi.</p>
 
@@ -171,7 +166,7 @@
   <ul>
     <li><b>Mục 2 đến 4</b>: đưa web lên chạy trên máy của bạn. Không cần biết lập trình, chỉ cần làm đúng thứ tự.</li>
     <li><b>Mục 5</b>: đi một vòng để quen giao diện.</li>
-    <li><b>Mục 6 và 7</b>: chuẩn bị và quay video demo theo kịch bản từng cảnh (khoảng 10 đến 12 phút).</li>
+    <li><b>Mục 6 và 7</b>: chuẩn bị và quay video demo theo kịch bản từng cảnh (khoảng 11 đến 13 phút).</li>
     <li><b>Mục 8</b>: tra cứu khi có gì đó không chạy như mong đợi.</li>
   </ul>
   <div class="box">
@@ -213,7 +208,7 @@
   <ol class="steps">
     <li>Chép tệp <span class="file">SEELAB-demo.zip</span> vào một thư mục dễ tìm, ví dụ <code>D:\</code> hoặc màn hình Desktop.</li>
     <li>Bấm chuột phải vào tệp, chọn <b>Extract All…</b> (Giải nén tất cả), rồi bấm <b>Extract</b>.</li>
-    <li>Mở thư mục <b>SEELAB-demo</b> vừa tạo. Bạn sẽ thấy các tệp <span class="file">CHAY-DEMO.bat</span>, <span class="file">DUNG-DEMO.bat</span>, <span class="file">XOA-DU-LIEU-DEMO.bat</span> và tài liệu này.</li>
+    <li>Mở thư mục <b>SEELAB-demo</b> vừa tạo. Bạn sẽ thấy các tệp <span class="file">CHAY-DEMO.bat</span>, <span class="file">DUNG-DEMO.bat</span>, <span class="file">DAT-LAI-TAI-KHOAN-DEMO.bat</span>, <span class="file">XOA-DU-LIEU-DEMO.bat</span> và tài liệu này (<span class="file">HUONG-DAN-DEMO.pdf</span>).</li>
   </ol>
   <div class="box danger">
     <span class="t">Đừng chạy ngay bên trong tệp zip</span>
@@ -232,7 +227,7 @@
     <tr><td>2/6</td><td>Kiểm tra cổng 80</td><td>Đảm bảo không có chương trình khác chiếm địa chỉ <code>http://localhost</code>.</td></tr>
     <tr><td>3/6</td><td>Chuẩn bị cấu hình</td><td>Tự tạo cấu hình ở lần đầu. Bạn không phải sửa gì.</td></tr>
     <tr><td>4/6</td><td>Build và khởi động web</td><td><b>Lâu nhất ở lần đầu: 5 đến 15 phút</b>. Rất nhiều dòng chữ chạy qua là bình thường.</td></tr>
-    <tr><td>5/6</td><td>Chờ web sẵn sàng và nạp dữ liệu demo</td><td>Tạo sẵn tài khoản, lớp học và 3 ca thực hành mẫu.</td></tr>
+    <tr><td>5/6</td><td>Chờ web sẵn sàng và nạp dữ liệu demo</td><td>Tạo sẵn tài khoản, lớp học và 4 ca thực hành mẫu.</td></tr>
     <tr><td>6/6</td><td>Mở web</td><td>Trình duyệt tự mở trang <code>http://localhost</code>.</td></tr>
   </table>
   <p>Khi thấy dòng chữ xanh <b>XONG! Web đang chạy tại http://localhost</b> là web đã sẵn sàng. Bấm phím bất kỳ để đóng cửa sổ đen. Web vẫn tiếp tục chạy.</p>
@@ -253,7 +248,7 @@
   <p>Bấm nút <b>Đăng nhập</b> ở góc trên bên phải, chọn vai trò, rồi nhập tên đăng nhập và mật khẩu.</p>
   <div class="two">
     <figure><img src="anh/02-chon-vai-tro.jpg" alt=""><figcaption>Chọn vai trò đăng nhập</figcaption></figure>
-    <figure><img src="anh/03-dang-nhap-giang-vien.jpg" alt=""><figcaption>Trang đăng nhập của giảng viên</figcaption></figure>
+    <figure><img src="anh/03-dang-nhap-giang-vien.jpg" alt=""><figcaption>Trang đăng nhập của giảng viên: logo SEELAB bên trái, biểu mẫu bên phải</figcaption></figure>
   </div>
 
   <h3>3.4 Tài khoản demo</h3>
@@ -264,7 +259,7 @@
     <tr><td>Giảng viên</td><td>giangvien</td><td>LabFourT2026</td><td style="font-family:inherit;font-weight:400">Nguyễn Thu Trang</td></tr>
     <tr><td>Quản trị viên</td><td>admin</td><td>LabFourTAdmin2026</td><td style="font-family:inherit;font-weight:400">Quản trị viên</td></tr>
   </table>
-  <p class="small muted">Mật khẩu phân biệt chữ hoa, chữ thường. Đây là tài khoản của bản demo trên máy bạn, không dùng ở nơi khác.</p>
+  <p class="small muted">Mật khẩu phân biệt chữ hoa, chữ thường. Đây là tài khoản của bản demo trên máy bạn, không dùng ở nơi khác. Lỡ đổi mật khẩu hoặc tài khoản bị khóa: chạy <span class="file">DAT-LAI-TAI-KHOAN-DEMO.bat</span> (mục 4).</p>
 </section>
 
 <!-- ================= 4 ================= -->
@@ -274,6 +269,7 @@
     <tr><th style="width:32%">Bạn muốn</th><th style="width:30%">Bấm đúp tệp</th><th>Kết quả</th></tr>
     <tr><td>Tắt web khi dùng xong</td><td><span class="file">DUNG-DEMO.bat</span></td><td>Web tắt, máy nhẹ lại. Dữ liệu vẫn được giữ.</td></tr>
     <tr><td>Chạy lại</td><td><span class="file">CHAY-DEMO.bat</span></td><td>Web lên lại trong khoảng 1 phút, dữ liệu cũ còn nguyên.</td></tr>
+    <tr><td>Đưa 4 tài khoản demo về đúng mật khẩu ở mục 3.4 (khi lỡ đổi mật khẩu, quên mật khẩu hoặc tài khoản bị khóa)</td><td><span class="file">DAT-LAI-TAI-KHOAN-DEMO.bat</span><br><span class="small muted">(web phải đang chạy)</span></td><td>Mật khẩu về như ban đầu, tài khoản được mở khóa, các lần đăng nhập cũ bị đăng xuất. Bài giao, phiên, báo cáo vẫn giữ nguyên.</td></tr>
     <tr><td>Xóa sạch để quay lại từ đầu</td><td><span class="file">XOA-DU-LIEU-DEMO.bat</span><br>rồi <span class="file">CHAY-DEMO.bat</span></td><td>Xóa mọi bài giao, phiên, báo cáo đã tạo. Lần chạy tiếp theo có lại dữ liệu mẫu ban đầu.</td></tr>
   </table>
   <p>Khi bấm <span class="file">XOA-DU-LIEU-DEMO.bat</span>, cửa sổ sẽ hỏi lại cho chắc chắn. Gõ <code>XOA</code> (chữ in hoa) rồi bấm <span class="kbd">Enter</span>. Bấm <span class="kbd">Enter</span> luôn mà không gõ gì thì thao tác bị hủy.</p>
@@ -306,6 +302,10 @@
     <figure><img src="anh/05-gv-ca-mo-phong.jpg" alt=""><figcaption>Ca mô phỏng: danh sách ca, phiên bản, trạng thái duyệt</figcaption></figure>
     <figure><img src="anh/24-gv-xem-bai-nop.jpg" alt=""><figcaption>Xem bài nộp: hội thoại, đánh giá của AI, ô đánh giá của giảng viên</figcaption></figure>
     <figure><img src="anh/26-gv-lop-thong-ke.jpg" alt=""><figcaption>Lớp và thống kê: phân bố kỹ năng của lớp</figcaption></figure>
+  </div>
+  <div class="box">
+    <span class="t">Thêm cả lớp trong một lần</span>
+    Ở <b>Lớp và thống kê</b>, chọn lớp rồi bấm <b>Thêm nhiều sinh viên</b>. Dán danh sách, mỗi dòng <code>email, họ tên</code> (chép thẳng hai cột từ Excel cũng được) và bấm <b>Thêm vào lớp</b>. Email chưa có tài khoản được cấp tài khoản mới kèm mật khẩu tạm; bấm <b>Tải danh sách tài khoản</b> để lưu lại vì mật khẩu tạm chỉ hiện một lần. Sinh viên phải đổi mật khẩu ở lần đăng nhập đầu.
   </div>
 
   <h3>5.3 Quản trị viên</h3>
@@ -352,15 +352,15 @@
 <!-- ================= 7 ================= -->
 <section class="chapter">
   <h2>7. Kịch bản quay video demo</h2>
-  <p>Video kể một câu chuyện trọn vẹn: <b>giảng viên giao bài → sinh viên thực hành với thân chủ AI → nhận báo cáo, phản tư, nộp bài → giảng viên chấm và nhận xét → quản trị viên giám sát hệ thống.</b> Tổng thời lượng khoảng <b>10 đến 12 phút</b>. Các cảnh có ghi "có thể bỏ" dùng khi cần video ngắn hơn (khoảng 6 phút).</p>
+  <p>Video kể một câu chuyện trọn vẹn: <b>giảng viên giao bài → sinh viên thực hành với thân chủ AI → nhận báo cáo, phản tư, nộp bài → giảng viên chấm và nhận xét → quản trị viên giám sát hệ thống.</b> Tổng thời lượng khoảng <b>11 đến 13 phút</b>. Các cảnh có ghi "có thể bỏ" dùng khi cần video ngắn hơn (khoảng 6 phút).</p>
   <table>
     <tr><th style="width:10%">Phần</th><th>Nội dung</th><th style="width:18%">Thời lượng</th></tr>
     <tr><td>A</td><td>Mở đầu: trang công khai (cảnh 1)</td><td>0:30</td></tr>
     <tr><td>B</td><td>Giảng viên chuẩn bị và giao bài (cảnh 2 đến 4)</td><td>2:00</td></tr>
     <tr><td>C</td><td>Sinh viên thực hành trong phòng 3D (cảnh 5 đến 10)</td><td>4:30</td></tr>
-    <tr><td>D</td><td>Báo cáo, phản tư, nộp bài (cảnh 11 đến 13)</td><td>2:00</td></tr>
-    <tr><td>E</td><td>Giảng viên chấm bài, sinh viên nhận nhận xét (cảnh 14 đến 16)</td><td>2:00</td></tr>
-    <tr><td>F</td><td>Quản trị viên và kết thúc (cảnh 17, 18)</td><td>1:30</td></tr>
+    <tr><td>D</td><td>Báo cáo, bảng chấm theo barem, phản tư, nộp bài (cảnh 11 đến 14)</td><td>3:00</td></tr>
+    <tr><td>E</td><td>Giảng viên chấm bài, sinh viên nhận nhận xét (cảnh 15 đến 17)</td><td>2:00</td></tr>
+    <tr><td>F</td><td>Quản trị viên và kết thúc (cảnh 18, 19)</td><td>1:30</td></tr>
   </table>
   <p class="small muted">Ký hiệu trong mỗi cảnh: <b>Thao tác</b> là những gì bạn bấm hoặc gõ; <b>Lời dẫn</b> là câu gợi ý để đọc khi quay hoặc thu tiếng sau; ảnh bên phải là màn hình bạn sẽ thấy.</p>
 
@@ -396,7 +396,7 @@
     <div class="scene-body">
       <div>
         <h5>Thao tác</h5>
-        <ol><li>Bấm <b>Ca mô phỏng</b> trong menu.</li><li>Rê chuột qua ba ca: Áp lực học tập, Khó khăn trong mối quan hệ, Thích nghi với thay đổi.</li></ol>
+        <ol><li>Bấm <b>Ca mô phỏng</b> trong menu.</li><li>Rê chuột qua bốn ca: Áp lực trong học tập (thân chủ Nguyễn Minh Anh, ca chuẩn có hướng dẫn nhân vật đầy đủ), Áp lực học tập, Khó khăn trong mối quan hệ, Thích nghi với thay đổi.</li></ol>
         <h5>Lời dẫn</h5>
         <div class="say">"Mỗi ca là một thân chủ với hồ sơ, bối cảnh và những điều chỉ chia sẻ khi được lắng nghe. Giảng viên có thể soạn ca mới, quản lý phiên bản và chờ thẩm định nội dung trước khi xuất bản cho sinh viên."</div>
       </div>
@@ -523,7 +523,25 @@
     </div>
   </div>
   <div class="scene">
-    <div class="scene-head"><span class="n">Cảnh 12</span><h4>Xem lại toàn bộ hội thoại</h4><span class="time">≈ 20 giây · có thể bỏ</span></div>
+    <div class="scene-head"><span class="n">Cảnh 12</span><h4>Chi tiết chấm điểm theo barem</h4><span class="time">≈ 60 giây</span></div>
+    <div class="scene-body full">
+      <div>
+        <h5>Thao tác</h5>
+        <ol>
+          <li>Ở góc trên của báo cáo, bấm <b>Xem chi tiết barem</b>.</li>
+          <li>Dừng ở khối <b>Tổng quan</b>: điểm thô, điểm chuẩn hóa, điểm thang 10 và xếp loại tham khảo.</li>
+          <li>Cuộn chậm qua bảng nhóm <b>A</b>, <b>B</b>, <b>C</b>: mỗi tiêu chí có mức 1 đến 4 tô màu, điểm, câu dẫn chứng và gợi ý cải thiện. Bấm vào một chữ <b>Lượt …</b> để thấy hội thoại mở đúng lượt đó, rồi quay lại.</li>
+          <li>Bấm nút <b>Barem gốc</b> ở đầu trang để xem bộ tiêu chí, trọng số và thang mức.</li>
+          <li>(Tùy chọn) Bấm <b>In hoặc lưu PDF</b> để thấy bản in gọn gàng, rồi bấm <b>Hủy</b>.</li>
+          <li>Bấm <b>‹ Báo cáo sau phiên</b> ở góc trên trái để quay lại.</li>
+        </ol>
+        <h5>Lời dẫn</h5>
+        <div class="say">"Ngoài báo cáo kỹ năng, AI chấm theo đúng barem của bộ môn: 18 tiêu chí trong ba nhóm, thang 100 điểm. Tiêu chí nào chưa đủ dữ liệu thì ghi rõ chứ không chấm 0, cảnh báo nghiêm trọng luôn hiện riêng. Sinh viên tra được barem gốc ngay trên trang và in ra khi cần. Điểm AI chỉ để tham khảo, điểm chính thức do giảng viên duyệt."</div>
+      </div>
+    </div>
+  </div>
+  <div class="scene">
+    <div class="scene-head"><span class="n">Cảnh 13</span><h4>Xem lại toàn bộ hội thoại</h4><span class="time">≈ 20 giây · có thể bỏ</span></div>
     <div class="scene-body">
       <div>
         <h5>Thao tác</h5>
@@ -535,7 +553,7 @@
     </div>
   </div>
   <div class="scene">
-    <div class="scene-head"><span class="n">Cảnh 13</span><h4>Viết phản tư và nộp bài</h4><span class="time">≈ 40 giây</span></div>
+    <div class="scene-head"><span class="n">Cảnh 14</span><h4>Viết phản tư và nộp bài</h4><span class="time">≈ 40 giây</span></div>
     <div class="scene-body">
       <div>
         <h5>Thao tác</h5>
@@ -554,7 +572,7 @@
 
   <h3>Phần E. Giảng viên chấm bài, sinh viên nhận nhận xét</h3>
   <div class="scene">
-    <div class="scene-head"><span class="n">Cảnh 14</span><h4>Giảng viên theo dõi tiến độ</h4><span class="time">≈ 30 giây</span></div>
+    <div class="scene-head"><span class="n">Cảnh 15</span><h4>Giảng viên theo dõi tiến độ</h4><span class="time">≈ 30 giây</span></div>
     <div class="scene-body">
       <div>
         <h5>Thao tác</h5>
@@ -566,7 +584,7 @@
     </div>
   </div>
   <div class="scene">
-    <div class="scene-head"><span class="n">Cảnh 15</span><h4>Chấm điểm và nhận xét</h4><span class="time">≈ 60 giây</span></div>
+    <div class="scene-head"><span class="n">Cảnh 16</span><h4>Chấm điểm và nhận xét</h4><span class="time">≈ 60 giây</span></div>
     <div class="scene-body">
       <div>
         <h5>Thao tác</h5>
@@ -575,6 +593,7 @@
           <li>Ở vài kỹ năng, mở ô <b>Giảng viên đánh giá</b> và chọn một mức.</li>
           <li>Cuộn xuống ô <b>Nhận xét chung</b>, gõ: <code style="white-space:normal">Em mở đầu tự nhiên và hỏi đúng cảm xúc của thân chủ. Lần sau hãy tóm tắt lại ý chính trước khi kết thúc.</code></li>
           <li>Bấm <b>Lưu nhận xét</b> ở góc trên phải.</li>
+          <li>(Tùy chọn) Bấm <b>Xem chi tiết barem</b> để xem bảng chấm theo barem của bài này, rồi bấm <b>‹ Bài nộp của …</b> để quay lại.</li>
         </ol>
         <h5>Lời dẫn</h5>
         <div class="say">"AI chỉ đề xuất, giảng viên mới là người quyết định. Đánh giá của giảng viên được lưu riêng, không ghi đè lên đánh giá của AI."</div>
@@ -583,7 +602,7 @@
     </div>
   </div>
   <div class="scene">
-    <div class="scene-head"><span class="n">Cảnh 16</span><h4>Thống kê lớp, sinh viên nhận nhận xét</h4><span class="time">≈ 30 giây · có thể bỏ</span></div>
+    <div class="scene-head"><span class="n">Cảnh 17</span><h4>Thống kê lớp, sinh viên nhận nhận xét</h4><span class="time">≈ 30 giây · có thể bỏ</span></div>
     <div class="scene-body">
       <div>
         <h5>Thao tác</h5>
@@ -597,7 +616,7 @@
 
   <h3>Phần F. Quản trị viên và kết thúc</h3>
   <div class="scene">
-    <div class="scene-head"><span class="n">Cảnh 17</span><h4>Quản trị hệ thống</h4><span class="time">≈ 60 giây</span></div>
+    <div class="scene-head"><span class="n">Cảnh 18</span><h4>Quản trị hệ thống</h4><span class="time">≈ 60 giây</span></div>
     <div class="scene-body">
       <div>
         <h5>Thao tác</h5>
@@ -613,7 +632,7 @@
     </div>
   </div>
   <div class="scene">
-    <div class="scene-head"><span class="n">Cảnh 18</span><h4>Kết thúc video</h4><span class="time">≈ 15 giây</span></div>
+    <div class="scene-head"><span class="n">Cảnh 19</span><h4>Kết thúc video</h4><span class="time">≈ 15 giây</span></div>
     <div class="scene-body">
       <div>
         <h5>Thao tác</h5>
@@ -641,7 +660,9 @@
     <tr><td>Cửa sổ đen hiện rồi tắt ngay</td><td>Bạn có thể đang chạy bên trong tệp zip. Giải nén ra thư mục trước (mục 2.3).</td></tr>
     <tr><td>Trình duyệt báo "Không thể truy cập trang web"</td><td>Kiểm tra cửa sổ đen đã báo XONG chưa. Gõ đúng <code>localhost</code> (không có "www", không thêm "https"). Đợi 30 giây rồi bấm <span class="kbd">F5</span>.</td></tr>
     <tr><td>Trình duyệt tự đổi sang <code>https://localhost</code> và báo lỗi</td><td>Gõ đầy đủ <code>http://localhost</code>. Nếu vẫn bị đổi, mở cửa sổ ẩn danh (<span class="kbd">Ctrl</span> + <span class="kbd">Shift</span> + <span class="kbd">N</span>) và vào lại.</td></tr>
-    <tr><td>Đăng nhập báo sai mật khẩu</td><td>Kiểm tra chữ hoa, chữ thường và đúng trang vai trò (giảng viên đăng nhập ở trang Giảng viên). Xem bảng tài khoản ở mục 3.4.</td></tr>
+    <tr><td>Đăng nhập báo sai mật khẩu</td><td>Kiểm tra chữ hoa, chữ thường và đúng trang vai trò (giảng viên đăng nhập ở trang Giảng viên). Xem bảng tài khoản ở mục 3.4. Nếu đã lỡ đổi mật khẩu, chạy <span class="file">DAT-LAI-TAI-KHOAN-DEMO.bat</span>.</td></tr>
+    <tr><td>Tài khoản bị tạm khóa sau nhiều lần nhập sai</td><td>Chạy <span class="file">DAT-LAI-TAI-KHOAN-DEMO.bat</span> (web phải đang chạy). Tài khoản được mở khóa ngay, dữ liệu khác giữ nguyên.</td></tr>
+    <tr><td>Trang chi tiết barem báo "chưa có bảng chấm chi tiết"</td><td>Phiên được tạo trước khi có tính năng barem. Làm một phiên mới, bảng chấm sẽ có sau khi kết thúc phiên.</td></tr>
     <tr><td>Phòng 3D giật, hiện cảnh báo "Phòng 3D đang chạy chậm"</td><td>Đóng bớt chương trình khác, cắm sạc. Hoặc bấm <b>2D</b> trong phòng: hội thoại và báo cáo vẫn đầy đủ.</td></tr>
     <tr><td>Báo cáo hiện "Đang tạo" mãi</td><td>Chờ khoảng 30 giây và tải lại trang (<span class="kbd">F5</span>). Nếu vẫn vậy, chạy lại <span class="file">CHAY-DEMO.bat</span>, báo cáo sẽ được tạo tiếp.</td></tr>
     <tr><td>Trang chủ sinh viên không có nút "Bắt đầu thực hành" ở bài được giao</td><td>Sinh viên còn một phiên chưa kết thúc. Bấm <b>Quay lại phiên</b> để kết thúc phiên đó trước.</td></tr>
@@ -676,10 +697,10 @@
     3. Khi gặp chuyện khó, em có ai để tâm sự không?<br>
     4. Em nói em ngại làm phiền người thân. Em có thể kể thêm về điều đó không?<br>
     5. Không sao đâu, em cứ từ từ. Anh vẫn ở đây với em.<br><br>
-    <b>Phản tư (cảnh 13): dòng 1 vào ô câu hỏi, dòng 2 vào ô mục tiêu lần sau</b><br>
+    <b>Phản tư (cảnh 14): dòng 1 vào ô câu hỏi, dòng 2 vào ô mục tiêu lần sau</b><br>
     Em mở đầu tốt và dùng câu hỏi mở để thân chủ kể nhiều hơn.<br>
     Lần sau em sẽ phản hồi cảm xúc rõ hơn và tóm tắt lại ý của thân chủ.<br><br>
-    <b>Nhận xét của giảng viên (cảnh 15)</b><br>
+    <b>Nhận xét của giảng viên (cảnh 16)</b><br>
     Em mở đầu tự nhiên và hỏi đúng cảm xúc của thân chủ. Lần sau hãy tóm tắt lại ý chính trước khi kết thúc.
   </div>
   <div class="box warn small">
@@ -695,11 +716,13 @@
     <li>Gõ <code>bash chay-demo.command</code> rồi bấm <span class="kbd">Enter</span>. Các bước và tài khoản giống hệt bản Windows.</li>
     <li>Tắt: <code>bash dung-demo.command</code>. Xóa sạch dữ liệu: <code>bash dung-demo.command --xoa-du-lieu</code>.</li>
   </ol>
+  <p class="small muted">Tệp đặt lại tài khoản demo hiện chỉ có cho Windows. Trên Mac, nếu lỡ đổi mật khẩu demo, xóa sạch dữ liệu rồi chạy lại để có tài khoản như ban đầu.</p>
 
   <h3>9.4 Dành cho người kỹ thuật (không bắt buộc)</h3>
   <ul class="small">
     <li>Bản demo chạy bằng Docker Compose với tên dự án riêng <code>lab-fourt-demo</code> và cơ sở dữ liệu riêng, dùng tệp <code>deploy/compose.yaml</code>. Cấu hình nằm ở <code>deploy/demo/.env</code> (tự tạo từ <code>deploy/demo/demo.env.template</code> ở lần chạy đầu).</li>
     <li>Thân chủ AI mặc định là <code>AI_PROVIDER=simple</code> (chạy trên máy, theo luật). Muốn dùng dịch vụ AI thật tương thích OpenAI: đặt <code>AI_PROVIDER=http</code>, <code>AI_PROTOCOL=openai</code>, điền <code>AI_BASE_URL</code>, <code>AI_MODEL</code>, <code>AI_API_KEY</code> trong <code>deploy/demo/.env</code>, rồi chạy lại CHAY-DEMO. Khóa AI chỉ nằm trên máy chạy demo.</li>
+    <li>Bảng chấm chi tiết theo barem: dịch vụ AI trả thêm trường <code>rubricMarkdown</code> (Markdown có bảng), web hiển thị thành bảng. Chế độ AI chạy trên máy tự tạo bảng chấm mẫu theo đúng định dạng. Đặc tả cho nhóm làm AI nằm ở <code>docs/tich-hop/barem-markdown.md</code> trong mã nguồn đầy đủ. Barem dùng phiên bản <code>BAREM-TVTL-2026.1</code>; nhóm A tạm quy 115 điểm tiêu chí về 75 điểm, chờ chốt trọng số.</li>
     <li>Bản demo bỏ bước bắt đổi mật khẩu ở lần đăng nhập đầu cho bốn tài khoản mẫu để quay video liền mạch. Bản triển khai thật vẫn bắt đổi mật khẩu.</li>
     <li>Web chỉ chạy HTTP tại <code>http://localhost</code> trên chính máy đó, không mở ra mạng ngoài. Không dùng cấu hình demo cho máy chủ thật.</li>
   </ul>

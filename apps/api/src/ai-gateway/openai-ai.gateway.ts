@@ -2,8 +2,15 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { BAREM_VERSION, deriveLegacySkillLevels } from '@lab-fourt/shared';
 import { ENV, type Env } from '../config/env';
 import { SimpleAiGateway } from './simple-ai.gateway';
-import { buildBaremAssessmentMessages, parseMandatoryBaremResponse } from './barem-prompt';
+import { buildBaremAssessmentMessages, extractJsonObject, parseMandatoryBaremResponse } from './barem-prompt';
 import { buildClientSystemPrompt, deriveClientStateAndEmotion } from './case-guidance';
+import {
+  buildPedagogyAssessmentMessages,
+  buildPedagogySystemPrompt,
+  derivePedagogyEmotion,
+  isPedagogyProfile,
+  parsePedagogyAssessment,
+} from './pedagogy-guidance';
 import {
   AiServiceError,
   type AiGateway,
@@ -46,8 +53,12 @@ export class OpenAiAiGateway implements AiGateway {
       role: line.speaker === 'CLIENT' ? 'assistant' : 'user',
       content: line.content,
     }));
+    const pedagogy = isPedagogyProfile(req.caseProfile);
     const messages: ChatMessage[] = [
-      { role: 'system', content: buildClientSystemPrompt(req.caseProfile, req.clientState) },
+      {
+        role: 'system',
+        content: pedagogy ? buildPedagogySystemPrompt(req.caseProfile, req.clientState, req.scene) : buildClientSystemPrompt(req.caseProfile, req.clientState),
+      },
       ...history,
       { role: 'user', content: req.utterance.content },
     ];
@@ -59,9 +70,11 @@ export class OpenAiAiGateway implements AiGateway {
     );
     const result = await this.readStream(res, onDelta, signal);
     const student = req.utterance.content;
-    const risky = RISK_WORDS.test(student) || RISK_WORDS.test(result.text);
+    const risky = RISK_WORDS.test(student) || RISK_WORDS.test(result.text) || (pedagogy && /đe dọa|dọa đánh|tự hại/i.test(result.text));
     const nextTurn = req.history.filter((line) => line.speaker === 'CLIENT').length + 1;
-    const derived = deriveClientStateAndEmotion(student, result.text, req.clientState, nextTurn, risky);
+    const derived = pedagogy
+      ? derivePedagogyEmotion(student, result.text, req.clientState, nextTurn, risky)
+      : deriveClientStateAndEmotion(student, result.text, req.clientState, nextTurn, risky);
     return {
       text: result.text,
       emotion: derived.emotion,
@@ -80,7 +93,8 @@ export class OpenAiAiGateway implements AiGateway {
     if (!req.transcript.some((line) => line.speaker === 'STUDENT')) {
       return this.local.assess(req);
     }
-    const messages = buildBaremAssessmentMessages(req);
+    const pedagogy = req.activity === 'PEDAGOGY';
+    const messages = pedagogy ? buildPedagogyAssessmentMessages(req) : buildBaremAssessmentMessages(req);
     const body = { model: this.model, messages, stream: true, temperature: 0.2 };
     const res = await this.call(
       '/chat/completions',
@@ -110,6 +124,20 @@ export class OpenAiAiGateway implements AiGateway {
       outputTokens = typeof usage.completion_tokens === 'number' ? usage.completion_tokens : undefined;
     }
     if (!content) throw new AiServiceError('OpenAI trả về nội dung đánh giá rỗng', res.status, true);
+
+    if (pedagogy) {
+      let json: unknown;
+      try {
+        json = extractJsonObject(content);
+      } catch {
+        throw new AiServiceError('Phản hồi đánh giá sư phạm không phải JSON', res.status, true);
+      }
+      return {
+        ...parsePedagogyAssessment(json),
+        limitationNote: 'Nhận xét của AI chỉ phục vụ luyện tập, không dùng để xếp loại. Giảng viên có thể bổ sung nhận xét chuyên môn.',
+        usage: { model: this.model, inputTokens, outputTokens },
+      };
+    }
 
     let parsed: ReturnType<typeof parseMandatoryBaremResponse>;
     try {

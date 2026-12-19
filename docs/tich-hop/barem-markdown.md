@@ -8,6 +8,8 @@ Tài liệu cho nhóm làm dịch vụ AI. Mô tả trường `rubricMarkdown` m
 
 Yêu cầu gửi tới dịch vụ có thêm trường `barem`: toàn bộ barem dạng JSON (nhóm A/B/C, mã tiêu chí, trọng số, biểu hiện, thang mức, công thức, xếp loại). Nguồn là `packages/shared/src/rubric.ts`, phiên bản hiện tại `BAREM-TVTL-2026.1`.
 
+> **Cập nhật:** dịch vụ AI nên trả đánh giá có cấu trúc `rubricEvaluation` (18 tiêu chí, trạng thái, mức, minh chứng, cảnh báo nghiêm trọng; xem `RubricAssessmentInput` trong `apps/api/src/ai-gateway/ai-gateway.types.ts`). Khi có `rubricEvaluation`, máy chủ tự dựng bảng Markdown bên dưới từ chính đánh giá đó (`renderBaremMarkdown` trong `packages/shared/src/rubric.ts`) và **bỏ qua** `rubricMarkdown` do AI gửi, để trang báo cáo và trang chi tiết barem luôn cùng một số liệu. `rubricMarkdown` chỉ dùng cho dịch vụ chưa trả được `rubricEvaluation`.
+
 Phản hồi thêm trường không bắt buộc:
 
 ```json
@@ -99,4 +101,4 @@ Không phát hiện hành vi nghiêm trọng trong transcript.
 > Điểm AI chỉ là phản hồi học tập/tham khảo. Điểm chính thức do giảng viên phê duyệt.
 ```
 
-Muốn xem một bản đầy đủ: chạy web với `AI_PROVIDER=mock`, hoàn thành một phiên rồi mở "Xem chi tiết barem". Bản giả lập sinh đúng định dạng này (`apps/api/src/ai-gateway/rubric-markdown.sample.ts`).
+Muốn xem một bản đầy đủ: chạy web với `AI_PROVIDER=mock`, hoàn thành một phiên rồi mở "Xem chi tiết barem". Bảng được máy chủ dựng bằng `renderBaremMarkdown` (`packages/shared/src/rubric.ts`) từ đánh giá có cấu trúc.

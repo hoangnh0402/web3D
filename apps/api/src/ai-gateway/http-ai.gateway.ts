@@ -1,6 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { z } from 'zod';
-import { emotionSchema, SKILL_CODES } from '@lab-fourt/shared';
+import { ALL_SKILL_CODES, emotionSchema } from '@lab-fourt/shared';
 import { ENV, type Env } from '../config/env';
 import {
   AiServiceError,
@@ -48,7 +48,7 @@ const assessmentSchema = z.object({
     // Kỹ năng ngoài rubric thì bỏ, không làm hỏng cả báo cáo
     .transform((scores) =>
       scores.flatMap((s) => {
-        const skill = SKILL_CODES.find((c) => c === s.skill);
+        const skill = ALL_SKILL_CODES.find((c) => c === s.skill);
         return skill ? [{ ...s, skill }] : [];
       }),
     ),

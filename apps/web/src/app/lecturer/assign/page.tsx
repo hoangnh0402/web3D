@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQueries } from '@tanstack/react-query';
 import { AlertTriangle } from 'lucide-react';
-import type { ClassMember } from '@lab-fourt/shared';
+import { COUNTERPART_LABELS, type ClassMember } from '@lab-fourt/shared';
 import { Field, Notice, PageHead } from '@/components/ui';
 import { api, ApiRequestError } from '@/lib/api';
 import { useCreateAssignment, useLecturerClasses } from '@/lib/assignments';
@@ -60,7 +60,7 @@ export default function AssignPage() {
             <option value="">Chọn ca</option>
             {cases.data?.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.title} (thân chủ {c.clientName})
+                {c.title} ({c.activity === 'PEDAGOGY' ? COUNTERPART_LABELS[c.counterpartRole].toLowerCase() : 'thân chủ'} {c.clientName})
               </option>
             ))}
           </select>

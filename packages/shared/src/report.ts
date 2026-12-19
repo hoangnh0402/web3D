@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { SkillCode } from './domain.js';
+import type { Activity, CounterpartRole, SkillCode } from './domain.js';
 import type { RubricReportDto } from './rubric.js';
 
 export type AssessmentStatus = 'PENDING' | 'PROCESSING' | 'READY' | 'FAILED';
@@ -25,8 +25,11 @@ export interface SkillScoreDto {
 export interface ReportDto {
   sessionId: string;
   status: AssessmentStatus;
+  caseId: string;
   caseTitle: string;
+  activity: Activity;
   clientName: string;
+  counterpartRole: CounterpartRole;
   startedAt: string;
   endedAt: string | null;
   studentTurns: number;
@@ -47,6 +50,13 @@ export interface ReportDto {
   /** Báo cáo đầy đủ theo Barem 18 tiêu chí (A/75, B/15, C/10), null với phiên cũ trước khi áp dụng barem */
   rubric?: RubricReportDto | null;
 }
+
+/** Câu hỏi phản tư mặc định của phòng sư phạm (mục 7.3) */
+export const PEDAGOGY_REFLECTION_QUESTIONS = [
+  'Lượt nói nào của bạn làm thay đổi phản ứng của người đối thoại rõ nhất? Vì sao?',
+  'Có lúc nào bạn kết luận trước khi hỏi thêm không? Khi đó bạn có thể hỏi gì?',
+  'Lần sau bạn muốn thay đổi điều gì?',
+];
 
 /** Câu hỏi phản tư mặc định khi báo cáo chưa có hoặc không trả câu hỏi */
 export const DEFAULT_REFLECTION_QUESTIONS = [

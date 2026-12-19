@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { AvatarKey, CaseDetail, CaseSummary, PracticeStatus } from '@lab-fourt/shared';
 import type { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { readProfile } from './case-profile';
+import { counterpartOf, pedagogyBriefOf, readProfile, schoolLevelOfProfile } from './case-profile';
 
 const withVersion = { currentVersion: true } satisfies Prisma.CaseInclude;
 type CaseWithVersion = Prisma.CaseGetPayload<{ include: typeof withVersion }>;
@@ -46,13 +46,16 @@ export class CasesService {
     });
     const status: PracticeStatus = !active ? 'NOT_STARTED' : active.status === 'IN_PROGRESS' ? 'IN_PROGRESS' : 'PRACTICED';
     const profile = readProfile(c.currentVersion.profile);
+    // Ca sư phạm: bối cảnh và vấn đề chính là hồ sơ ẩn của học sinh AI, không hiện ở trang chuẩn bị
+    const pedagogy = pedagogyBriefOf(profile);
     return {
       ...this.toSummary(c, status),
       versionNo: c.currentVersion.versionNo,
       clientAge: profile.clientAge ?? null,
-      background: profile.background,
-      mainIssue: profile.mainIssue,
+      background: pedagogy ? '' : profile.background,
+      mainIssue: pedagogy ? '' : profile.mainIssue,
       learningObjectives: profile.learningObjectives,
+      pedagogy,
     };
   }
 
@@ -62,8 +65,13 @@ export class CasesService {
     return {
       id: c.id,
       title: c.title,
+      activity: profile.activity,
       summary: profile.summary,
       clientName: profile.clientName,
+      counterpartRole: counterpartOf(profile),
+      grade: profile.grade ?? null,
+      schoolLevel: schoolLevelOfProfile(profile),
+      topicGroup: profile.topicGroup,
       avatarKey: v.avatarKey as AvatarKey,
       difficulty: v.difficulty,
       skills: v.skills,

@@ -2,7 +2,9 @@ import { ConflictException, Inject, Injectable, NotFoundException } from '@nestj
 import {
   computeBaremSummary,
   computeCriterionScore,
+  ALL_SKILL_CODES,
   DEFAULT_REFLECTION_QUESTIONS,
+  PEDAGOGY_REFLECTION_QUESTIONS,
   lecturerBaremItemSchema,
   type BaremCriterionCode,
   type BaremCriterionStatus,
@@ -15,7 +17,7 @@ import {
 } from '@lab-fourt/shared';
 import { AUDIT, AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
-import { readProfile } from '../cases/case-profile';
+import { activityOf, counterpartOf, readProfile } from '../cases/case-profile';
 import type { SessionUser } from '../common/request';
 import { LOW_CONFIDENCE } from '../sessions/session.mapper';
 import { SessionAccessService, type LoadedSession } from '../sessions/session-access.service';
@@ -106,12 +108,15 @@ export class ReportService {
     });
     const profile = readProfile(s.caseVersion.profile);
     const ready = a?.status === 'READY';
-    const order = (code: SkillCode) => ['ACTIVE_LISTENING', 'OPEN_QUESTIONS', 'EMPATHY', 'SUMMARIZING', 'AUTONOMY', 'ETHICS_SAFETY'].indexOf(code);
+    const order = (code: SkillCode) => ALL_SKILL_CODES.indexOf(code);
     return {
       sessionId,
       status: a?.status ?? 'PENDING',
+      caseId: s.caseVersion.caseId,
       caseTitle: s.caseVersion.case.title,
+      activity: profile.activity,
       clientName: profile.clientName,
+      counterpartRole: counterpartOf(profile),
       startedAt: s.startedAt.toISOString(),
       endedAt: s.endedAt?.toISOString() ?? null,
       studentTurns: s.messages.filter((m) => m.speaker === 'STUDENT').length,
@@ -143,9 +148,26 @@ export class ReportService {
   }
 
   private async questionsFor(sessionId: string) {
-    const a = await this.prisma.assessment.findUnique({ where: { sessionId }, select: { status: true, reflectionQuestions: true } });
+    const a = await this.prisma.assessment.findUnique({
+      where: { sessionId },
+      select: { status: true, reflectionQuestions: true, session: { select: { caseVersion: { select: { profile: true } } } } },
+    });
     const fromReport = a?.status === 'READY' ? strings(a.reflectionQuestions) : [];
-    return fromReport.length ? fromReport.slice(0, 5) : DEFAULT_REFLECTION_QUESTIONS;
+    if (fromReport.length) return fromReport.slice(0, 5);
+    return a && activityOf(a.session.caseVersion.profile) === 'PEDAGOGY' ? PEDAGOGY_REFLECTION_QUESTIONS : DEFAULT_REFLECTION_QUESTIONS;
+  }
+
+  /** Người học tạo lại báo cáo bị lỗi của chính phiên vừa kết thúc, không phải thực hành lại (mục 8.2) */
+  async regenerate(sessionId: string, user: SessionUser) {
+    const s = await this.access.loadOwned(sessionId, user);
+    if (s.status !== 'ENDED') throw new ConflictException('Phiên chưa kết thúc nên chưa có báo cáo');
+    // Phần tham vấn giữ nguyên quy trình cũ: chỉ quản trị viên chạy lại (FR-RPT-02)
+    if (activityOf(s.caseVersion.profile) !== 'PEDAGOGY') throw new ConflictException('Hãy liên hệ quản trị viên để chạy lại báo cáo này');
+    if (!(await this.assessments.resetFailed(sessionId, user.id))) {
+      throw new ConflictException('Chỉ tạo lại được báo cáo đang ở trạng thái lỗi');
+    }
+    await this.queue.enqueue(sessionId);
+    return { status: 'PENDING' as const };
   }
 
   async getReflection(sessionId: string, user: SessionUser): Promise<ReflectionDto> {

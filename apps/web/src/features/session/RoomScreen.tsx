@@ -6,6 +6,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   AlertTriangle,
   CheckCircle2,
+  ClipboardList,
+  DoorOpen,
+  Users,
   CloudOff,
   Loader2,
   Mic,
@@ -16,7 +19,15 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import type { InputMode, MessageDto, SessionDetail, SessionEvent } from '@lab-fourt/shared';
+import {
+  COUNTERPART_LABELS,
+  TALK_SETTING_LABELS,
+  type InputMode,
+  type MessageDto,
+  type SessionDetail,
+  type SessionEvent,
+  type TalkSetting,
+} from '@lab-fourt/shared';
 import { Modal } from '@/components/modal';
 import { MsgLine } from '@/components/msg-line';
 import { Notice } from '@/components/ui';
@@ -29,15 +40,19 @@ import { useSessionStream } from './useSessionStream';
 
 type Phase = 'ready' | 'recording' | 'transcribing' | 'confirm' | 'ai' | 'offline' | 'error';
 
-const STATE_TEXT: Record<Phase, string> = {
+const stateText = (who: string): Record<Phase, string> => ({
   ready: 'Nhấn micro để nói hoặc nhập văn bản',
   recording: 'Đang ghi âm, nhấn để dừng',
   transcribing: 'Đang chuyển lời nói thành văn bản',
   confirm: 'Kiểm tra văn bản, sửa nếu cần rồi bấm Gửi',
-  ai: 'Thân chủ đang trả lời',
+  ai: `${who} đang trả lời`,
   offline: 'Mất kết nối. Nội dung của bạn vẫn được giữ, đang kết nối lại',
-  error: 'Thân chủ chưa trả lời được. Lời của bạn đã được lưu',
-};
+  error: `${who} chưa trả lời được. Lời của bạn đã được lưu`,
+});
+const STATE_TEXT = stateText('Thân chủ');
+
+/** Lời mời mặc định, người học sửa được trước khi gửi */
+const INVITE_TEXT = 'Cô muốn nghe ý kiến của em. Mình ra góc lớp nói chuyện riêng một chút nhé?';
 
 const MIC_HELP: Record<Exclude<MicProblem, null>, string> = {
   denied: 'Trình duyệt chưa cho phép dùng micro. Mở cài đặt trang để cấp quyền, hoặc tiếp tục bằng văn bản.',
@@ -120,6 +135,12 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
   const router = useRouter();
   const qc = useQueryClient();
   const c = session.case;
+  const ped = c.pedagogy;
+  // Tên vai hiển thị: "Thân chủ Minh Anh", "Học sinh Minh", "Phụ huynh Anh Quân"
+  const roleLabel = COUNTERPART_LABELS[c.counterpartRole];
+  const texts = ped ? stateText(roleLabel) : STATE_TEXT;
+  const [showTask, setShowTask] = useState(false);
+  const [inviting, setInviting] = useState(false);
   const [live, dispatch] = useReducer(reducer, {
     messages: session.messages,
     caption: '',
@@ -234,7 +255,14 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
   const inputLocked = phase === 'ai' || phase === 'recording' || phase === 'transcribing' || sending;
   const canSend = !!draft.trim() && (phase === 'ready' || phase === 'confirm' || phase === 'offline') && !sending;
 
-  const submit = async (turn: { clientTurnId: string; content: string; inputMode: InputMode; sttConfidence?: number; sttEdited?: boolean }) => {
+  const submit = async (turn: {
+    clientTurnId: string;
+    content: string;
+    inputMode: InputMode;
+    sttConfidence?: number;
+    sttEdited?: boolean;
+    intent?: 'INVITE_PRIVATE';
+  }) => {
     setSending(true);
     setNotice(null);
     try {
@@ -261,10 +289,12 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
       content,
       inputMode: voice ? 'VOICE' : 'TEXT',
       ...(voice ? { sttConfidence: voice.confidence ?? undefined, sttEdited: content !== voice.text.trim() } : {}),
+      ...(inviting ? { intent: 'INVITE_PRIVATE' as const } : {}),
     });
     if (ok) {
       setDraft('');
       setVoice(null);
+      setInviting(false);
       lastAttempt.current = null;
     }
   };
@@ -308,6 +338,14 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
   }, []);
 
   const lastClient = [...live.messages].reverse().find((m) => m.speaker === 'CLIENT');
+  // Ngữ cảnh hiện tại lấy theo lượt gần nhất có ghi ngữ cảnh, để nhãn chỉ đổi khi học sinh thực sự đồng ý
+  const setting: TalkSetting | null = [...live.messages].reverse().find((m) => m.setting)?.setting ?? session.setting;
+  const canInvite = !!ped?.canTalkPrivately && setting === 'CLASS';
+  const invite = () => {
+    setInviting(true);
+    setDraft((d) => d || INVITE_TEXT);
+    window.setTimeout(() => document.getElementById('composer-input')?.focus(), 0);
+  };
   const emotion = lastClient?.emotion ?? 'NEUTRAL';
   const caption = live.caption || (phase === 'ai' ? '' : (lastClient?.content ?? ''));
   const activity: Activity =
@@ -325,7 +363,7 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
   return (
     <>
       <div className="room">
-        <section className="stage" aria-label="Phòng tham vấn">
+        <section className="stage" aria-label={ped ? 'Phòng tình huống sư phạm' : 'Phòng tham vấn'}>
           {webglOk !== null && (
             <RoomStage
               variant={c.avatarKey}
@@ -334,7 +372,9 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
               view={view}
               onLost={onLost}
               onFps={onFps}
-              label={`Thân chủ ${c.clientName} trong phòng tham vấn`}
+              setting={setting}
+              seed={c.clientName}
+              label={ped ? `${roleLabel} ${c.clientName}, ${setting ? TALK_SETTING_LABELS[setting].toLowerCase() : 'trong phòng làm việc'}` : `Thân chủ ${c.clientName} trong phòng tham vấn`}
             />
           )}
           <div className="stage-top">
@@ -347,6 +387,12 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
               <span className="glass num" aria-label={`Đã dùng ${clock(elapsed)} trên ${c.maxDurationMin} phút`}>
                 {clock(elapsed)} / {c.maxDurationMin}:00
               </span>
+              {setting && (
+                <span className={`glass setting-badge ${setting === 'PRIVATE' ? 'private' : ''}`} role="status">
+                  {setting === 'PRIVATE' ? <DoorOpen size={14} aria-hidden /> : <Users size={14} aria-hidden />}
+                  {TALK_SETTING_LABELS[setting]}
+                </span>
+              )}
             </div>
             <div className="seg" role="group" aria-label="Chế độ hiển thị">
               <button type="button" aria-pressed={view === '3D'} disabled={webglOk === false} onClick={() => switchView('3D')}>
@@ -412,29 +458,38 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
             </div>
           )}
           <div className="caption" aria-live="polite">
-            <b>{c.clientName}</b>
+            <b>{ped ? `${roleLabel} ${c.clientName}` : c.clientName}</b>
             {phase === 'ai' && !live.caption ? (
-              <span className="typing" aria-label="Thân chủ đang suy nghĩ">
+              <span className="typing" aria-label={`${ped ? roleLabel : 'Thân chủ'} đang suy nghĩ`}>
                 <i />
                 <i />
                 <i />
               </span>
             ) : phase === 'error' ? (
-              <p className="muted">Thân chủ chưa trả lời được.</p>
+              <p className="muted">{ped ? roleLabel : 'Thân chủ'} chưa trả lời được.</p>
             ) : (
               <p>{caption}</p>
             )}
           </div>
           {intro && (
             <div className="intro">
-              <div className="card" role="dialog" aria-label="Làm quen với phòng tham vấn">
-                <h2>Làm quen với phòng tham vấn</h2>
-                <ol className="small">
-                  <li>Thân chủ ngồi chếch đối diện bạn. Kéo chuột, vuốt hoặc dùng phím mũi tên để xoay góc nhìn.</li>
-                  <li>Nhấn micro để nói hoặc nhập văn bản ở khung hội thoại.</li>
-                  <li>Thân chủ trả lời bằng chữ trên màn hình.</li>
-                  <li>Khi xong, bấm Kết thúc phiên. Hết giờ hệ thống sẽ tự lưu.</li>
-                </ol>
+              <div className="card" role="dialog" aria-label={ped ? 'Làm quen với phòng sư phạm' : 'Làm quen với phòng tham vấn'}>
+                <h2>{ped ? 'Làm quen với phòng sư phạm' : 'Làm quen với phòng tham vấn'}</h2>
+                {ped ? (
+                  <ol className="small">
+                    <li>Bạn là giáo viên, đứng đối diện {roleLabel.toLowerCase()}. Kéo chuột hoặc dùng phím mũi tên để xoay góc nhìn.</li>
+                    <li>Nhấn micro để nói hoặc nhập văn bản. Nhân vật trả lời bằng chữ trên màn hình.</li>
+                    <li>Bấm Xem nhiệm vụ để đọc lại sự việc mà không rời phiên.{ped.canTalkPrivately ? ' Bấm Mời trao đổi riêng khi muốn nói chuyện riêng với học sinh.' : ''}</li>
+                    <li>Khi đã có hướng xử lý, bấm Kết thúc phiên để xem nhận xét.</li>
+                  </ol>
+                ) : (
+                  <ol className="small">
+                    <li>Thân chủ ngồi chếch đối diện bạn. Kéo chuột, vuốt hoặc dùng phím mũi tên để xoay góc nhìn.</li>
+                    <li>Nhấn micro để nói hoặc nhập văn bản ở khung hội thoại.</li>
+                    <li>Thân chủ trả lời bằng chữ trên màn hình.</li>
+                    <li>Khi xong, bấm Kết thúc phiên. Hết giờ hệ thống sẽ tự lưu.</li>
+                  </ol>
+                )}
                 <button type="button" className="btn primary" onClick={closeIntro}>
                   Bắt đầu trò chuyện
                 </button>
@@ -447,21 +502,38 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
           <div className="talk-head">
             <div>
               <b>{c.title}</b>
-              <div className="small muted">Thân chủ {c.clientName}</div>
+              <div className="small muted">
+                {roleLabel} {c.clientName}
+                {c.grade ? `, lớp ${c.grade}` : ''}
+              </div>
             </div>
             <button type="button" className="btn secondary sm" onClick={() => setConfirmEnd(true)}>
               <Square size={15} aria-hidden />
               Kết thúc phiên
             </button>
           </div>
+          {ped && (
+            <div className="talk-tools" role="toolbar" aria-label="Thao tác phòng sư phạm">
+              <button type="button" className="btn ghost sm" onClick={() => setShowTask(true)}>
+                <ClipboardList size={15} aria-hidden />
+                Xem nhiệm vụ
+              </button>
+              {canInvite && (
+                <button type="button" className="btn ghost sm" onClick={invite} disabled={inputLocked} aria-pressed={inviting}>
+                  <DoorOpen size={15} aria-hidden />
+                  Mời trao đổi riêng
+                </button>
+              )}
+            </div>
+          )}
           <div className="talk-log" ref={logRef} aria-live="polite" aria-relevant="additions">
             {live.messages.map((m) => (
-              <MsgLine key={m.seq} m={m} clientName={c.clientName} />
+              <MsgLine key={m.seq} m={m} clientName={ped ? `${roleLabel} ${c.clientName}` : c.clientName} you={ped ? 'Bạn (giáo viên)' : 'Bạn'} />
             ))}
             {live.caption && phase === 'ai' && (
               <div className="msg client">
                 <div className="who-line">
-                  <span>{c.clientName}</span>
+                  <span>{ped ? `${roleLabel} ${c.clientName}` : c.clientName}</span>
                 </div>
                 <div className="text">{live.caption}</div>
               </div>
@@ -472,7 +544,7 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
               <div className="row between">
                 <span className="small">
                   <CloudOff size={14} aria-hidden style={{ verticalAlign: -2, marginRight: 6 }} />
-                  {live.error}
+                  {ped ? live.error?.replace(/^Thân chủ/, roleLabel) : live.error}
                 </span>
                 <button type="button" className="btn secondary sm" onClick={retry} disabled={sending}>
                   Thử lại
@@ -507,7 +579,7 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
                   <Loader2 size={14} aria-hidden style={{ animation: 'spin 1s linear infinite' }} />
                 )}
                 {phase === 'confirm' && <CheckCircle2 size={14} aria-hidden />}
-                <span>{STATE_TEXT[phase]}</span>
+                <span>{inviting && phase === 'ready' ? 'Lời mời trao đổi riêng, sửa nếu cần rồi bấm Gửi' : texts[phase]}</span>
               </div>
             )}
             <div className="inputs">
@@ -527,7 +599,10 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
                 value={draft}
                 maxLength={2000}
                 disabled={inputLocked}
-                onChange={(e) => setDraft(e.target.value)}
+                onChange={(e) => {
+                  setDraft(e.target.value);
+                  if (!e.target.value.trim()) setInviting(false);
+                }}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                     e.preventDefault();
@@ -545,25 +620,56 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
 
       {confirmEnd && (
         <Modal
-          title="Kết thúc phiên?"
+          title={ped ? 'Bạn muốn kết thúc phiên và xem nhận xét?' : 'Kết thúc phiên?'}
           onClose={() => setConfirmEnd(false)}
           footer={
             <>
               <button type="button" className="btn secondary" onClick={() => setConfirmEnd(false)}>
-                Tiếp tục trò chuyện
+                {ped ? 'Tiếp tục' : 'Tiếp tục trò chuyện'}
               </button>
               <button type="button" className="btn primary" onClick={() => void finish()} disabled={ending}>
-                {ending ? 'Đang lưu...' : 'Kết thúc phiên'}
+                {ending ? 'Đang lưu...' : ped ? 'Kết thúc' : 'Kết thúc phiên'}
               </button>
             </>
           }
         >
-          <p>Hội thoại sẽ được lưu và hệ thống bắt đầu tạo báo cáo. Bạn không thể tiếp tục phiên này sau khi kết thúc.</p>
+          <p>
+            {ped
+              ? 'Hội thoại sẽ được khóa và hệ thống bắt đầu tạo nhận xét. Nội dung bạn đang soạn vẫn được giữ nếu chọn Tiếp tục.'
+              : 'Hội thoại sẽ được lưu và hệ thống bắt đầu tạo báo cáo. Bạn không thể tiếp tục phiên này sau khi kết thúc.'}
+          </p>
           {studentTurns < 3 && (
             <Notice tone="warn" icon={AlertTriangle}>
-              Phiên còn ngắn nên một số kỹ năng có thể chưa đủ dữ liệu để đánh giá.
+              Phiên còn ngắn nên một số {ped ? 'tiêu chí' : 'kỹ năng'} có thể chưa đủ dữ liệu để đánh giá.
             </Notice>
           )}
+        </Modal>
+      )}
+
+      {showTask && ped && (
+        <Modal
+          title="Nhiệm vụ của bạn"
+          onClose={() => setShowTask(false)}
+          footer={
+            <button
+              type="button"
+              className="btn primary"
+              onClick={() => {
+                setShowTask(false);
+                window.setTimeout(() => document.getElementById('composer-input')?.focus(), 0);
+              }}
+            >
+              Quay lại trò chuyện
+            </button>
+          }
+        >
+          <div className="stack" style={{ gap: 10 }}>
+            <p className="situation">{ped.situation}</p>
+            {ped.location && <p className="small muted">{ped.location}</p>}
+            <p>
+              <b style={{ fontWeight: 600 }}>{ped.learnerRole}.</b> {ped.task}
+            </p>
+          </div>
         </Modal>
       )}
     </>

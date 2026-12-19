@@ -129,7 +129,7 @@ describe('HttpAiGateway', () => {
         rubricMarkdown: '# Kết quả chấm theo barem',
       });
     const gw = new HttpAiGateway(env());
-    const req = { requestId: 'r', sessionId: 's', caseProfile: {}, rubric: { skills: [], levels: [1, 2, 3, 4] }, barem: RUBRIC, transcript: [] };
+    const req = { requestId: 'r', sessionId: 's', caseProfile: {}, activity: 'COUNSELING' as const, rubric: { skills: [], levels: [1, 2, 3, 4] }, barem: RUBRIC, transcript: [] };
     const result = await gw.assess(req);
     expect(result.scores.map((s) => s.skill)).toEqual(['EMPATHY']);
     // Barem gửi kèm yêu cầu, bảng chấm Markdown đi qua nguyên vẹn

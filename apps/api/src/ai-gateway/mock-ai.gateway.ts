@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { SKILL_CODES, type Emotion } from '@lab-fourt/shared';
 import { buildLocalBaremEvaluation } from './barem-prompt';
+import { buildLocalPedagogyAssessment, isPedagogyProfile } from './pedagogy-guidance';
 import type {
   AiGateway,
   AiHealth,
@@ -11,13 +12,20 @@ import type {
   SttRequest,
   SttResult,
 } from './ai-gateway.types';
-import { sampleRubricMarkdown } from './rubric-markdown.sample';
 
 const SCRIPT: { text: string; emotion: Emotion }[] = [
   { text: 'Dạ... em cũng không biết bắt đầu từ đâu nữa.', emotion: 'HESITANT' },
   { text: 'Dạo này em thấy mệt lắm, học mãi mà điểm vẫn không lên.', emotion: 'ANXIOUS' },
   { text: 'Bố mẹ em kỳ vọng nhiều, em sợ làm mọi người thất vọng.', emotion: 'SAD' },
   { text: 'Nói ra được thế này em thấy nhẹ người hơn một chút.', emotion: 'RELIEVED' },
+];
+
+/** Kịch bản giả lập của phòng sư phạm: học sinh dè dặt rồi dần hợp tác */
+const PEDAGOGY_SCRIPT: { text: string; emotion: Emotion }[] = [
+  { text: 'Dạ... không có gì đâu ạ.', emotion: 'HESITANT' },
+  { text: 'Em cũng muốn làm, nhưng lần trước các bạn làm hết phần của em rồi.', emotion: 'SAD' },
+  { text: 'Dạ, em thử nhận phần vẽ tiêu đề được không ạ?', emotion: 'NEUTRAL' },
+  { text: 'Dạ, em cảm ơn cô. Lát nữa cô xem cùng em nhé.', emotion: 'RELIEVED' },
 ];
 
 const RISK_WORDS = /tự tử|không muốn sống|tự làm hại/i;
@@ -58,8 +66,14 @@ export class MockAiGateway implements AiGateway {
       await wait(20, signal);
       throw new Error('Giả lập: dịch vụ AI lỗi');
     }
-    const turn = req.history.filter((h) => h.speaker === 'CLIENT').length % SCRIPT.length;
-    const line = SCRIPT[turn]!;
+    const script = isPedagogyProfile(req.caseProfile) ? PEDAGOGY_SCRIPT : SCRIPT;
+    const turn = req.history.filter((h) => h.speaker === 'CLIENT').length % script.length;
+    const line =
+      req.scene?.invite === 'ACCEPT'
+        ? { text: 'Dạ, nhưng cô đừng gọi các bạn ra cùng nhé.', emotion: 'HESITANT' as const }
+        : req.scene?.invite === 'HESITATE'
+          ? { text: 'Dạ... ở đây cũng được ạ.', emotion: 'HESITANT' as const }
+          : script[turn]!;
     const risky = RISK_WORDS.test(req.utterance.content);
     const text = risky ? 'Em... dạo này em hay nghĩ đến những chuyện không tốt.' : line.text;
     for (const word of text.split(/(?<= )/)) {
@@ -88,6 +102,12 @@ export class MockAiGateway implements AiGateway {
     if (all.includes(MOCK_ASSESS_FAIL) && failures < MOCK_ASSESS_FAIL_ATTEMPTS) {
       this.failedAssessments.set(req.sessionId, failures + 1);
       throw new Error('Giả lập: dịch vụ đánh giá lỗi');
+    }
+    if (req.activity === 'PEDAGOGY') {
+      return {
+        ...buildLocalPedagogyAssessment(req.transcript, 'Đây là kết quả của dịch vụ giả lập, chỉ để kiểm thử luồng phòng sư phạm.'),
+        usage: { model: 'mock' },
+      };
     }
     const quote = (i: number) => {
       const t = said[i];
@@ -128,7 +148,6 @@ export class MockAiGateway implements AiGateway {
       ],
       practiceGoals: ['Tóm tắt lại vấn đề của thân chủ trước khi kết thúc', 'Dùng thêm câu hỏi mở'],
       limitationNote: 'Đây là kết quả của dịch vụ giả lập. Phiên ngắn nên một số kỹ năng chưa đủ dữ liệu.',
-      rubricMarkdown: sampleRubricMarkdown(req.barem, req.transcript, 'Bản giả lập'),
       usage: { model: 'mock' },
     };
   }

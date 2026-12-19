@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import {
   BAREM_CRITERIA_MAP,
   BULK_STUDENTS_MAX,
+  ALL_SKILL_CODES,
   SKILL_CODES,
   USERNAME_PATTERN,
   type BulkAddResult,
@@ -288,7 +289,8 @@ export class LecturerService {
       classId,
       className: cls.name,
       sessionCount,
-      skills: SKILL_CODES.map((skill) => {
+      // Tiêu chí sư phạm chỉ hiện khi lớp đã có phiên sư phạm
+      skills: ALL_SKILL_CODES.filter((skill) => SKILL_CODES.includes(skill as never) || groups.some((g) => g.skillCode === skill)).map((skill) => {
         const counts: [number, number, number, number, number] = [0, 0, 0, 0, 0];
         for (const g of groups.filter((x) => x.skillCode === skill)) counts[g.aiLevel ?? 0] += g._count._all;
         return { skill, counts };

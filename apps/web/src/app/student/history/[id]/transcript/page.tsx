@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { use } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { AlertTriangle, Mic } from 'lucide-react';
+import { COUNTERPART_LABELS } from '@lab-fourt/shared';
 import { MsgLine } from '@/components/msg-line';
 import { Notice, PageHead } from '@/components/ui';
 import { fmtDateTime, useSession } from '@/lib/sessions';
@@ -29,7 +30,7 @@ export default function TranscriptPage({ params }: { params: Promise<{ id: strin
       <Link className="crumb" href={`/student/history/${id}`}>
         ‹ Báo cáo
       </Link>
-      <PageHead title="Transcript" sub={`${s.case.title}, thân chủ ${s.case.clientName}, phiên ${fmtDateTime(s.startedAt)}.`} />
+      <PageHead title="Transcript" sub={`${s.case.title}, ${s.case.activity === 'PEDAGOGY' ? COUNTERPART_LABELS[s.case.counterpartRole].toLowerCase() : 'thân chủ'} ${s.case.clientName}, phiên ${fmtDateTime(s.startedAt)}.`} />
       <Notice tone="neutral" icon={Mic}>
         <span className="small">
           Lượt có biểu tượng micro được chuyển từ giọng nói sang văn bản, nên có thể khác đôi chút so với lời nói thật. Thân chủ do AI
@@ -38,7 +39,7 @@ export default function TranscriptPage({ params }: { params: Promise<{ id: strin
       </Notice>
       <section className="panel stack" style={{ maxWidth: 760 }} aria-label="Hội thoại">
         {s.messages.map((m) => (
-          <MsgLine key={m.seq} m={m} clientName={s.case.clientName} focus={focus === m.seq} />
+          <MsgLine key={m.seq} m={m} clientName={s.case.activity === 'PEDAGOGY' ? `${COUNTERPART_LABELS[s.case.counterpartRole]} ${s.case.clientName}` : s.case.clientName} focus={focus === m.seq} />
         ))}
       </section>
     </>

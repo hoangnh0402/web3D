@@ -1,14 +1,17 @@
 /**
  * Dữ liệu ban đầu theo docs/srs/04 mục 6:
  * - Một quản trị viên đầu tiên, lấy từ SEED_ADMIN_USERNAME và SEED_ADMIN_PASSWORD.
- * - 3 ca mẫu, rubric mặc định 6 kỹ năng, tham số hệ thống mặc định.
+ * - Ca tham vấn (ca chuẩn Minh Anh, 3 ca mẫu, thư viện 16 chủ đề) và 16 tình huống sư phạm, tham số hệ thống mặc định.
  *   Production: ca ở trạng thái Nháp chờ giảng viên duyệt. Dev: ca được xuất bản sẵn để thử phiên thực hành.
  * - Ngoài production: thêm tài khoản thử và một lớp mẫu để phát triển.
  * Chạy lại nhiều lần vẫn an toàn: bản ghi đã có thì giữ nguyên.
  */
 import { PrismaPg } from '@prisma/adapter-pg';
 import * as argon2 from 'argon2';
-import { BAREM_CRITERIA, BAREM_VERSION, SKILL_CODES } from '@lab-fourt/shared';
+import { BAREM_CRITERIA, BAREM_VERSION, PEDAGOGY_RUBRIC_VERSION, PEDAGOGY_SKILL_CODES, SKILL_CODES } from '@lab-fourt/shared';
+import { COUNSELING_LIBRARY } from './cases/counseling-library';
+import { PEDAGOGY_CASES } from './cases/pedagogy';
+import type { SeedCase } from './cases/types';
 import { MINH_ANH_CASE } from '../src/ai-gateway/case-guidance';
 import { PrismaClient, type Prisma, type Role } from '../src/generated/prisma/client';
 import { DEFAULT_SETTINGS } from '../src/settings/settings.service';
@@ -40,25 +43,21 @@ const RUBRIC = {
   levels: [1, 2, 3, 4],
 };
 
+/** Phòng sư phạm chấm 5 tiêu chí riêng, không dùng Barem tham vấn */
+const PEDAGOGY_RUBRIC = { version: PEDAGOGY_RUBRIC_VERSION, skills: PEDAGOGY_SKILL_CODES, levels: [1, 2, 3, 4] };
+
+const rubricOf = (c: SeedCase) =>
+  (c.profile as { activity?: string }).activity === 'PEDAGOGY' ? PEDAGOGY_RUBRIC : RUBRIC;
+
 /**
  * Ca chuẩn từ tài liệu bàn giao chuyên môn ("Áp lực trong học tập" – Nguyễn Minh Anh)
  * cùng 3 ca mẫu ban đầu.
  */
-const CASES: {
-  title: string;
-  avatarKey: 'a' | 'b' | 'c';
-  difficulty: number;
-  minutes: number;
-  skills: (typeof SKILL_CODES)[number][];
-  contentReviewStatus?: 'PENDING' | 'APPROVED';
-  /** Cập nhật lại hồ sơ cho bản hiện hành nếu đã tồn tại từ trước */
-  syncProfile?: boolean;
-  profile: Prisma.InputJsonValue;
-}[] = [
+const CASES: SeedCase[] = [
   {
     title: MINH_ANH_CASE.title,
     avatarKey: MINH_ANH_CASE.avatarKey,
-    difficulty: MINH_ANH_CASE.difficulty,
+    difficulty: 2,
     minutes: MINH_ANH_CASE.minutes,
     skills: MINH_ANH_CASE.skills,
     contentReviewStatus: MINH_ANH_CASE.contentReviewStatus,
@@ -149,7 +148,12 @@ const CASES: {
       ],
     },
   },
+  ...COUNSELING_LIBRARY,
+  ...PEDAGOGY_CASES,
 ];
+
+/** Xuất bản ngay khi ca đã duyệt, hoặc ở môi trường dev; ca nguy cơ cao luôn giữ Nháp (OI-03) */
+const publish = (c: SeedCase) => !c.holdUntilSafetyProtocol && (!production || c.contentReviewStatus === 'APPROVED');
 
 async function upsertUser(username: string, fullName: string, role: Role, password: string) {
   const existing = await prisma.user.findUnique({ where: { username } });
@@ -191,12 +195,13 @@ async function main() {
     const existing = await prisma.case.findFirst({ where: { title: c.title }, include: { currentVersion: true } });
     if (existing) {
       // Cập nhật hồ sơ chuẩn hoặc xuất bản bản nháp ở môi trường dev
+      if (c.holdUntilSafetyProtocol) continue;
       if (existing.currentVersion && (c.syncProfile || (!production && !existing.currentVersion.publishedAt))) {
         await prisma.caseVersion.update({
           where: { id: existing.currentVersion.id },
           data: {
             profile: c.profile,
-            rubric: RUBRIC,
+            rubric: rubricOf(c),
             difficulty: c.difficulty,
             skills: c.skills,
             maxDurationMin: c.minutes,
@@ -215,19 +220,19 @@ async function main() {
         caseId: created.id,
         versionNo: 1,
         profile: c.profile,
-        rubric: RUBRIC,
+        rubric: rubricOf(c),
         difficulty: c.difficulty,
         skills: c.skills,
         maxDurationMin: c.minutes,
         avatarKey: c.avatarKey,
         contentReviewStatus: c.contentReviewStatus ?? 'PENDING',
         // Ca đã được phê duyệt hoặc môi trường dev: xuất bản sẵn để thực hành ngay
-        publishedAt: production && c.contentReviewStatus !== 'APPROVED' ? null : new Date(),
+        publishedAt: publish(c) ? new Date() : null,
       },
     });
     await prisma.case.update({
       where: { id: created.id },
-      data: { currentVersionId: version.id, status: production && c.contentReviewStatus !== 'APPROVED' ? 'DRAFT' : 'PUBLISHED' },
+      data: { currentVersionId: version.id, status: publish(c) ? 'PUBLISHED' : 'DRAFT' },
     });
   }
 

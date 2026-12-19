@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  Activity,
   CaseDetail,
   CaseSummary,
   MessageDto,
@@ -51,6 +52,13 @@ export const transcribe = (id: string, audio: Blob) => {
   form.append('audio', audio, `loi-noi.${ext}`);
   return api<{ text: string; confidence: number | null }>(`/sessions/${id}/speech`, { method: 'POST', body: form });
 };
+
+/** Người học tạo lại báo cáo bị lỗi của phiên mình (mục 8.2) */
+export const regenerateReport = (id: string) => api<{ status: 'PENDING' }>(`/sessions/${id}/report/regenerate`, { method: 'POST' });
+
+/** Đường dẫn của từng hoạt động; ?hoat-dong=su-pham mở thẳng thư viện tình huống sư phạm */
+export const ACTIVITY_PARAM: Record<Activity, string> = { COUNSELING: 'tham-van', PEDAGOGY: 'su-pham' };
+export const libraryHref = (activity: Activity) => `/student/cases?hoat-dong=${ACTIVITY_PARAM[activity]}`;
 
 export const DIFFICULTY_LABELS: Record<number, string> = { 1: 'Cơ bản', 2: 'Trung bình', 3: 'Nâng cao' };
 

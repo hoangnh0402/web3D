@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AvatarKey, Emotion, SkillCode } from './domain.js';
+import type { Activity, AvatarKey, CounterpartRole, Emotion, SchoolLevel, SkillCode, TalkSetting } from './domain.js';
 
 /** Độ dài tối đa một lượt nói của sinh viên */
 export const TURN_MAX_LENGTH = 2000;
@@ -17,6 +17,8 @@ export const startSessionSchema = z.object({
   renderMode: z.enum(RENDER_MODES).default('THREE_D'),
   /** Thực hành theo bài được giao. Bỏ trống là luyện tự do (FR-ASG-03). */
   assignmentId: z.string().uuid().optional(),
+  /** Luyện lại: phiên mới độc lập, cùng phiên bản ca, bắt đầu lại trạng thái nhân vật (mục 4.3) */
+  retryOf: z.string().uuid().optional(),
 });
 export type StartSessionInput = z.input<typeof startSessionSchema>;
 
@@ -27,6 +29,8 @@ export const turnSchema = z.object({
   inputMode: z.enum(INPUT_MODES),
   sttConfidence: z.number().min(0).max(1).optional(),
   sttEdited: z.boolean().optional(),
+  /** Phòng sư phạm: lượt này là lời mời học sinh ra trao đổi riêng (mục 6.1) */
+  intent: z.enum(['INVITE_PRIVATE']).optional(),
 });
 export type TurnInput = z.infer<typeof turnSchema>;
 
@@ -39,8 +43,16 @@ export type SessionStatus = 'IN_PROGRESS' | 'ENDED' | 'ABANDONED';
 export interface CaseSummary {
   id: string;
   title: string;
+  activity: Activity;
   summary: string;
+  /** Tên nhân vật AI đóng vai (thân chủ, học sinh, phụ huynh hoặc đồng nghiệp) */
   clientName: string;
+  counterpartRole: CounterpartRole;
+  /** Lớp 1 đến 12 nếu ca gắn với một lớp cụ thể */
+  grade: number | null;
+  schoolLevel: SchoolLevel | null;
+  /** Nhóm vấn đề, dùng cho bộ lọc */
+  topicGroup: string;
   avatarKey: AvatarKey;
   difficulty: number;
   skills: SkillCode[];
@@ -57,6 +69,22 @@ export interface CaseDetail extends CaseSummary {
   background: string;
   mainIssue: string;
   learningObjectives: string[];
+  /** Phòng sư phạm: phần công khai hiển thị ở trang chuẩn bị. Không có hồ sơ ẩn. */
+  pedagogy: PedagogyBrief | null;
+}
+
+/** Thông tin công khai của tình huống sư phạm (M02) */
+export interface PedagogyBrief {
+  /** Sự việc giáo viên quan sát được */
+  situation: string;
+  /** Địa điểm, ví dụ "Lớp 7A, tiết Mĩ thuật" */
+  location: string;
+  /** Vai của người học, ví dụ "Giáo viên phụ trách tiết học" */
+  learnerRole: string;
+  /** Nhiệm vụ cần hoàn thành */
+  task: string;
+  /** Có thể mời học sinh ra trao đổi riêng */
+  canTalkPrivately: boolean;
 }
 
 export interface MessageDto {
@@ -69,6 +97,8 @@ export interface MessageDto {
   sttEdited: boolean;
   emotion: Emotion | null;
   clientTurnId: string | null;
+  /** Phòng sư phạm: lượt diễn ra trước lớp hay trao đổi riêng */
+  setting: TalkSetting | null;
   createdAt: string;
 }
 
@@ -84,7 +114,12 @@ export interface SessionDetail {
   aiBusy: boolean;
   /** Lượt cuối của sinh viên chưa có phản hồi và không còn đang xử lý: cần Thử lại */
   awaitingRetry: boolean;
-  case: Pick<CaseDetail, 'id' | 'title' | 'clientName' | 'avatarKey' | 'maxDurationMin'>;
+  case: Pick<
+    CaseDetail,
+    'id' | 'title' | 'activity' | 'clientName' | 'counterpartRole' | 'grade' | 'avatarKey' | 'maxDurationMin' | 'pedagogy'
+  >;
+  /** Phòng sư phạm: ngữ cảnh hiện tại. null với phòng tham vấn. */
+  setting: TalkSetting | null;
   /** Bài được giao gắn với phiên, null là luyện tự do */
   assignment: { id: string; title: string; dueAt: string | null } | null;
   submission: { status: 'SUBMITTED' | 'WITHDRAWN'; isLate: boolean; submittedAt: string } | null;
@@ -97,6 +132,7 @@ export interface SessionListItem {
   startedAt: string;
   endedAt: string | null;
   caseTitle: string;
+  activity: Activity;
   clientName: string;
   studentTurns: number;
   retentionUntil: string | null;

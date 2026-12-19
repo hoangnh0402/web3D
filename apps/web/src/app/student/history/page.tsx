@@ -64,7 +64,9 @@ export default function HistoryPage() {
                   <tr key={s.id}>
                     <td>
                       <b style={{ fontWeight: 600 }}>{s.caseTitle}</b>
-                      <div className="small muted">Thân chủ {s.clientName}</div>
+                      <div className="small muted">
+                        {s.activity === 'PEDAGOGY' ? `Tình huống sư phạm, nhân vật ${s.clientName}` : `Thân chủ ${s.clientName}`}
+                      </div>
                     </td>
                     <td className="num">{fmtDateTime(s.startedAt)}</td>
                     <td className="num">{s.studentTurns}</td>

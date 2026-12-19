@@ -1,6 +1,11 @@
 # web3D
 
-SEELAB: website luyện kỹ năng tham vấn tâm lý với thân chủ AI trong phòng 3D trên trình duyệt.
+SEELAB: website luyện kỹ năng giao tiếp nghề nghiệp với nhân vật AI trong phòng 3D trên trình duyệt. Có hai loại hoạt động:
+
+- **Tham vấn**: sinh viên là người tham vấn, AI đóng thân chủ. Báo cáo chấm theo Barem 18 tiêu chí.
+- **Tình huống sư phạm**: sinh viên là giáo viên, AI đóng học sinh, phụ huynh hoặc đồng nghiệp. Báo cáo nhận xét 5 tiêu chí sư phạm. Xem mục [Tình huống sư phạm](#tình-huống-sư-phạm).
+
+Sinh viên nói hoặc gõ, nhân vật AI chỉ trả lời bằng chữ trên màn hình.
 
 - Yêu cầu: [docs/srs/](docs/srs/)
 - Công nghệ và phiên bản: [COPYRIGHT.md](COPYRIGHT.md)
@@ -68,6 +73,20 @@ Kiểm thử đầu cuối bằng Playwright cần PostgreSQL dev đang chạy v
 PLAYWRIGHT_CHANNEL=msedge pnpm e2e   # dùng Edge có sẵn; bỏ biến này thì cần `npx playwright install chromium`
 ```
 
+### Tình huống sư phạm
+
+Yêu cầu gốc: `knowledge_base/qna2012/SEELAB mở rộng tình huống sư phạm (2).docx`.
+
+- **Thư viện ca** (`/student/cases?hoat-dong=su-pham`) tách tab Tham vấn và Tình huống sư phạm. Lọc theo độ khó, cấp học, nhóm chủ đề, tiêu chí và trạng thái. Bộ lọc được nhớ riêng cho từng tab.
+- **Phòng thực hành**: lớp học, góc lớp hoặc phòng làm việc tùy vai, với 10 nhân vật (học sinh tiểu học, THCS, THPT nam và nữ, phụ huynh, đồng nghiệp). Nhân vật và phòng dựng bằng hình khối Three.js trong [apps/web/src/features/room/ClassroomScene.tsx](apps/web/src/features/room/ClassroomScene.tsx). Ảnh 2D dự phòng sinh bằng SVG trong [classroom-art.ts](apps/web/src/features/room/classroom-art.ts). Không cần tệp mô hình nào. Xem thử ở `/student/room-preview`.
+- **Trước lớp và Trao đổi riêng**: với học sinh, phiên bắt đầu trước lớp. Nút **Mời trao đổi riêng** gửi lời mời. Backend quyết học sinh đồng ý hay còn do dự theo `privateTalkHesitations` của ca, nên nhãn bối cảnh luôn đúng dù dịch vụ AI nào trả lời. Mỗi lượt lưu bối cảnh của nó (`messages.setting`).
+- **Báo cáo**: 5 tiêu chí (Tìm hiểu sự việc, Giao tiếp sư phạm, Duy trì lớp học, Giải quyết tình huống, An toàn và phối hợp), thang 1–4 hoặc "Chưa đủ dữ liệu". Có **Luyện lại** (dùng đúng phiên bản ca cũ), **Chọn bài khác** và **Tạo lại báo cáo** khi báo cáo lỗi.
+- **Soạn ca**: trình soạn ca có chọn loại hoạt động, vai AI đóng, lớp, sự việc, nhiệm vụ, cho phép trao đổi riêng và bảng phản ứng theo cách ứng xử của giáo viên.
+- **Dữ liệu**: loại hoạt động lưu trong hồ sơ ca (`profile.activity`). Ca cũ không có trường này được coi là Tham vấn, nên không cần chuyển đổi dữ liệu.
+- **Ca mẫu** trong [apps/api/prisma/cases/](apps/api/prisma/cases/): 16 ca sư phạm (SP01–SP03 và 13 chủ đề giao tiếp) và 16 ca tham vấn bổ sung. Ca có nội dung tự hại (`holdUntilSafetyProtocol`) không xuất bản cho tới khi chốt quy trình an toàn (OI-03).
+- Adapter AI `mock` và `simple` có bản luật riêng cho phòng sư phạm trong [pedagogy-guidance.ts](apps/api/src/ai-gateway/pedagogy-guidance.ts). Adapter `openai` dùng prompt nhập vai và prompt chấm 5 tiêu chí trong cùng tệp. Adapter `http` gửi thêm `scene` và `caseProfile.activity` cho dịch vụ AI.
+- Chưa làm: giọng nói của AI (TTS). Đang chờ chốt vì khác quyết định D-05.
+
 ### Gọi API
 
 Mọi yêu cầu thay đổi dữ liệu (POST, PUT, PATCH, DELETE) phải có header `X-Requested-With: lab-fourt` để chống CSRF. Thiếu header thì API trả 403.
@@ -94,6 +113,42 @@ docker compose -f deploy/compose.yaml --env-file deploy/.env run --rm api npx pr
 - Uptime Kuma chỉ mở ở `http://127.0.0.1:3001` trên máy chủ.
 - Sao lưu hằng ngày: xem hướng dẫn trong [deploy/backup/backup.sh](deploy/backup/backup.sh).
 - Micro chỉ hoạt động qua HTTPS. Cách cấp chứng chỉ trên mạng nội bộ xem [docs/srs/06](docs/srs/06-technology-proposal.md) mục 7.1.
+
+### Cập nhật bản đã triển khai
+
+Sau khi lấy mã nguồn mới về máy chủ, chạy từ gốc monorepo:
+
+```bash
+sh deploy/cap-nhat.sh
+```
+
+Script làm lần lượt và dừng ngay ở bước lỗi:
+
+1. Sao lưu CSDL bằng [deploy/backup/backup.sh](deploy/backup/backup.sh), cần `BACKUP_DIR` trong `deploy/.env`.
+2. Build image mới. Hệ thống cũ vẫn phục vụ trong lúc build.
+3. Khởi động lại. API tự chạy `prisma migrate deploy` trước khi nhận yêu cầu. Script chờ mọi dịch vụ báo sẵn sàng (tối đa 5 phút).
+4. Kiểm tra không còn migration nào chưa áp dụng.
+5. Chạy seed để thêm ca mẫu mới. Seed so khớp theo tên ca nên ca đã có, kể cả ca giảng viên đã sửa, giữ nguyên. Ở production, ca mới ở trạng thái **Nháp**: giảng viên đọc, đối chiếu giáo trình rồi xuất bản ở trang **Ca mô phỏng**. Ca có nội dung tự hại không xuất bản cho tới khi chốt quy trình an toàn (OI-03).
+6. In trạng thái các dịch vụ.
+
+Biến tùy chọn: `SKIP_BACKUP=1` (vừa sao lưu thủ công), `SKIP_SEED=1` (không thêm ca mẫu), `ENV_FILE=...` (tệp cấu hình khác).
+
+Bản cập nhật tháng 12/2026 (tình huống sư phạm) có migration `20261220090000_pedagogy_room`. Migration này chỉ thêm giá trị enum và một cột cho phép rỗng, nên dữ liệu cũ giữ nguyên và không cần dừng hệ thống lâu. Không cần thêm biến môi trường mới.
+
+**Khi cập nhật lỗi**, xem nhật ký bằng `docker compose -f deploy/compose.yaml --env-file deploy/.env logs --tail 100 api`. Nếu cần quay lại bản cũ:
+
+```bash
+git checkout <bản cũ>
+docker compose -f deploy/compose.yaml --env-file deploy/.env up -d --build
+# Chỉ khi migration đã chạy: khôi phục CSDL từ bản sao lưu vừa tạo ở bước 1
+docker compose -f deploy/compose.yaml --env-file deploy/.env exec -T postgres sh -c 'dropdb -U $POSTGRES_USER --force $POSTGRES_DB && createdb -U $POSTGRES_USER $POSTGRES_DB'
+gunzip -c <tệp sao lưu>.sql.gz | docker compose -f deploy/compose.yaml --env-file deploy/.env exec -T postgres sh -c 'psql -U $POSTGRES_USER -d $POSTGRES_DB'
+docker compose -f deploy/compose.yaml --env-file deploy/.env restart api worker
+```
+
+Bản demo một lần bấm chỉ cần chạy lại `CHAY-DEMO.bat` (hoặc `chay-demo.command`): script tự build lại, chạy migration và nạp thêm ca mẫu, dữ liệu cũ được giữ.
+
+Môi trường dev: `pnpm db:migrate` rồi `pnpm db:seed`. Nếu `migrate dev` báo lệch và đòi xóa CSDL, dùng `pnpm -C apps/api db:deploy` để áp dụng migration mà không xóa dữ liệu.
 
 ### Tài khoản quản trị đầu tiên
 

@@ -2,22 +2,43 @@
 
 import dynamic from 'next/dynamic';
 import { Component, memo, useEffect, useState, type ReactNode } from 'react';
-import type { AvatarKey, Emotion } from '@lab-fourt/shared';
+import { isPedagogyAvatar, type AvatarKey, type Emotion, type TalkSetting } from '@lab-fourt/shared';
+import { classroomImage } from './classroom-art';
 import type { Activity } from './rig';
 
-/** Ảnh dựng sẵn từ chính cảnh 3D, dùng cho chế độ nhẹ 2D, thẻ ca và khi đang tải */
-export const roomImage = (variant: AvatarKey, emotion: Emotion = 'NEUTRAL') =>
-  variant === 'a' ? `/rooms/room-a-${emotion.toLowerCase()}.jpg` : `/rooms/room-${variant}-neutral.jpg`;
+/**
+ * Ảnh tĩnh cho chế độ nhẹ 2D, thẻ ca và khi đang tải. Phòng tham vấn dùng ảnh dựng sẵn từ chính cảnh 3D;
+ * phòng sư phạm dùng ảnh minh họa vẽ bằng mã, đổi theo cảm xúc và bối cảnh trước lớp hay trao đổi riêng.
+ */
+export const roomImage = (variant: AvatarKey, emotion: Emotion = 'NEUTRAL', setting: TalkSetting | null = null, seed = '') => {
+  if (isPedagogyAvatar(variant)) return classroomImage(variant, emotion, setting, seed);
+  // Ảnh dựng sẵn chưa có cảm xúc Bực tức, dùng ảnh Căng thẳng gần nhất
+  const e = emotion === 'ANGRY' ? 'TENSE' : emotion;
+  return variant === 'a' ? `/rooms/room-a-${e.toLowerCase()}.jpg` : `/rooms/room-${variant}-neutral.jpg`;
+};
 
 // Three.js chỉ chạy ở trình duyệt và nặng, nên chỉ tải khi trang thật sự cần phòng 3D
 const Scene = dynamic(() => import('./Scene'), { ssr: false });
+const ClassroomScene = dynamic(() => import('./ClassroomScene'), { ssr: false });
 
-export const RoomStill = ({ variant, emotion, label }: { variant: AvatarKey; emotion: Emotion; label?: string }) => (
+export const RoomStill = ({
+  variant,
+  emotion,
+  label,
+  setting = null,
+  seed = '',
+}: {
+  variant: AvatarKey;
+  emotion: Emotion;
+  label?: string;
+  setting?: TalkSetting | null;
+  seed?: string;
+}) => (
   <div
     className="stage-2d"
     role="img"
     aria-label={label ?? 'Thân chủ trong phòng tham vấn, ảnh tĩnh'}
-    style={{ backgroundImage: `url(${roomImage(variant, emotion)})` }}
+    style={{ backgroundImage: `url("${roomImage(variant, emotion, setting, seed)}")` }}
   />
 );
 
@@ -79,6 +100,8 @@ export const RoomStage = memo(function RoomStage({
   onLost,
   onFps,
   label,
+  setting = null,
+  seed = '',
 }: {
   variant: AvatarKey;
   emotion: Emotion;
@@ -87,25 +110,49 @@ export const RoomStage = memo(function RoomStage({
   onLost?: () => void;
   onFps?: (fps: number) => void;
   label?: string;
+  /** Phòng sư phạm: trước lớp hay trao đổi riêng */
+  setting?: TalkSetting | null;
+  /** Phòng sư phạm: tên nhân vật, đổi nhẹ ngoại hình giữa các ca */
+  seed?: string;
 }) {
-  const still = <RoomStill variant={variant} emotion={emotion} label={label} />;
+  const still = <RoomStill variant={variant} emotion={emotion} label={label} setting={setting} seed={seed} />;
   if (view === '2D') return still;
+  if (isPedagogyAvatar(variant)) {
+    return (
+      <SceneBoundary fallback={still} onError={onLost}>
+        <ClassroomScene
+          avatar={variant}
+          seed={seed}
+          emotion={emotion}
+          activity={activity}
+          setting={setting}
+          poster={roomImage(variant, emotion, setting, seed)}
+          onLost={onLost}
+          onFps={onFps}
+        />
+      </SceneBoundary>
+    );
+  }
   return (
     <SceneBoundary fallback={still} onError={onLost}>
-      <Scene variant={variant} emotion={emotion} activity={activity} poster={roomImage(variant, emotion)} onLost={onLost} onFps={onFps} />
+      <Scene variant={variant as 'a' | 'b' | 'c'} emotion={emotion} activity={activity} poster={roomImage(variant, emotion)} onLost={onLost} onFps={onFps} />
     </SceneBoundary>
   );
 });
 
 /** Phòng xem thử: tự chuyển sang ảnh tĩnh khi thiết bị không có WebGL 2 hoặc mất ngữ cảnh đồ họa */
-export const RoomView = ({ variant, emotion }: { variant: AvatarKey; emotion: Emotion }) => {
+export const RoomView = ({ variant, emotion, setting = null }: { variant: AvatarKey; emotion: Emotion; setting?: TalkSetting | null }) => {
   const webglOk = useWebGL2();
   const [lost, setLost] = useState(false);
   const view = webglOk && !lost ? '3D' : '2D';
   const note = webglOk === false ? 'Thiết bị không hỗ trợ WebGL 2, đang dùng chế độ nhẹ.' : lost ? 'Đồ họa 3D gặp sự cố, đã chuyển sang chế độ nhẹ.' : '';
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%' }}>
-      {webglOk === null ? <RoomStill variant={variant} emotion={emotion} /> : <RoomStage variant={variant} emotion={emotion} view={view} onLost={() => setLost(true)} />}
+      {webglOk === null ? (
+        <RoomStill variant={variant} emotion={emotion} setting={setting} />
+      ) : (
+        <RoomStage variant={variant} emotion={emotion} view={view} setting={setting} onLost={() => setLost(true)} />
+      )}
       {note && (
         <p className="glass" role="status" style={{ position: 'absolute', left: 16, bottom: 16 }}>
           {note}

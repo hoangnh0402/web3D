@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { SKILL_CODES, SKILL_LABELS, type ProgressState, type RubricReportDto } from '@lab-fourt/shared';
+import { PEDAGOGY_SKILL_CODES, SKILL_CODES, SKILL_LABELS, type ProgressState, type RubricReportDto } from '@lab-fourt/shared';
 import { mergeLecturerRubric } from '../assessment/report.service';
 import { AUDIT, AuditService } from '../audit/audit.service';
 import { toCsv } from '../common/csv';
@@ -70,6 +70,9 @@ export class ExportService {
       for (const s of a.scores) levels.set(s.skillCode, { ai: s.aiLevel, lecturer: s.lecturerLevel });
       bySubmission.set(id, { levels, rubric: mergeLecturerRubric(a.rubricReport, a.lecturerRubricReview) });
     }
+    // Bài giao một ca sư phạm thì xuất 5 tiêu chí sư phạm thay cho 6 kỹ năng tham vấn
+    const pedagogy = [...bySubmission.values()].some((e) => [...e.levels.keys()].some((k) => k.startsWith('PED_')));
+    const codes = pedagogy ? PEDAGOGY_SKILL_CODES : SKILL_CODES;
     const header = [
       'Họ tên',
       'Tên đăng nhập',
@@ -83,7 +86,7 @@ export class ExportService {
       'Cảnh báo nghiêm trọng',
       'Điểm Barem giảng viên (/100)',
       'Thang 10 (giảng viên)',
-      ...SKILL_CODES.flatMap((k) => [`${SKILL_LABELS[k]} (AI)`, `${SKILL_LABELS[k]} (giảng viên)`]),
+      ...codes.flatMap((k) => [`${SKILL_LABELS[k]} (AI)`, `${SKILL_LABELS[k]} (giảng viên)`]),
     ];
     const rows = p.rows.map((r) => {
       const entry = r.submissionId ? bySubmission.get(r.submissionId) : undefined;
@@ -105,7 +108,7 @@ export class ExportService {
         rubric ? String(rubric.severeWarnings.length) : '',
         lecScore !== null && lecScore !== undefined ? String(lecScore) : '',
         lecSum?.scale10 !== null && lecSum?.scale10 !== undefined ? String(lecSum.scale10) : '',
-        ...SKILL_CODES.flatMap((k) => {
+        ...codes.flatMap((k) => {
           const l = levels?.get(k);
           return levels ? [LEVEL(l?.ai), l?.lecturer ? String(l.lecturer) : ''] : ['', ''];
         }),

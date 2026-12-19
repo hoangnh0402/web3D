@@ -101,6 +101,7 @@ describe('OpenAiAiGateway', () => {
       sessionId: 'ses-1',
       caseProfile: MINH_ANH_CASE.profile,
       rubric: { skills: [], levels: [1, 2, 3, 4] },
+      activity: 'COUNSELING' as const,
       barem: RUBRIC,
       transcript: [
         { seq: 1, speaker: 'CLIENT', content: MINH_ANH_CASE.profile.opening.text },
@@ -131,7 +132,8 @@ describe('OpenAiAiGateway', () => {
         sessionId: 'ses-1',
         caseProfile: MINH_ANH_CASE.profile,
         rubric: { skills: [], levels: [1, 2, 3, 4] },
-        barem: RUBRIC,
+        activity: 'COUNSELING' as const,
+      barem: RUBRIC,
         transcript: [{ seq: 2, speaker: 'STUDENT', content: 'Chào em.' }],
       })
       .catch((e: unknown) => e);

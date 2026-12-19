@@ -91,6 +91,10 @@ describe.skipIf(!TEST_DB)('Báo cáo và phản tư (tích hợp)', () => {
     // Bảng chấm chi tiết theo barem lưu kèm phiên bản barem (BR-03)
     expect(report.rubricMarkdown).toContain('# Kết quả chấm theo barem');
     expect(report.rubricVersion).toBe('BAREM-TVTL-2026.1');
+    // Trang chi tiết barem (Markdown) và trang báo cáo (Barem có cấu trúc) phải cùng một số liệu
+    const s = report.rubric.aiSummary;
+    expect(report.rubricMarkdown).toContain(`| Tiêu chí được chấm | ${s.counts.scored} / ${s.counts.total} `);
+    expect(report.rubricMarkdown).toContain(`| Điểm thô | ${String(Math.round(s.rawTotal * 100) / 100).replace('.', ',')} / 100 |`);
   });
 
   it('loại dẫn chứng không có thật và đánh dấu kỹ năng cần xem lại (AT-11)', async () => {

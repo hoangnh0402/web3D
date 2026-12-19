@@ -3,12 +3,13 @@ import type { AvatarKey, RenderMode, SessionDetail, SessionListItem, StartSessio
 import { AUDIT, AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SessionUser } from '../common/request';
-import { readProfile } from '../cases/case-profile';
+import { counterpartOf, pedagogyBriefOf, readProfile } from '../cases/case-profile';
 import { ConversationService } from './conversation.service';
 import { SessionAccessService, sessionInclude, type LoadedSession } from './session-access.service';
 import { SessionEventsService } from './session-events.service';
 import { deadlineOf, SessionLifecycleService } from './session-lifecycle.service';
 import { toMessageDto } from './session.mapper';
+import { settingOf } from './session-setting';
 
 @Injectable()
 export class SessionsService {
@@ -39,9 +40,21 @@ export class SessionsService {
       include: { currentVersion: true },
     });
     if (!c?.currentVersion) throw new NotFoundException('Không tìm thấy ca hoặc ca chưa được xuất bản');
-    const version = c.currentVersion;
-    const opening = readProfile(version.profile).opening;
+    let version = c.currentVersion;
+    // Luyện lại: dùng đúng phiên bản ca của lần trước, nhưng hội thoại và trạng thái nhân vật bắt đầu lại từ đầu
+    if (input.retryOf) {
+      const previous = await this.prisma.practiceSession.findFirst({
+        where: { id: input.retryOf, userId: user.id, recordStatus: 'ACTIVE', caseVersion: { caseId: c.id } },
+        include: { caseVersion: true },
+      });
+      if (!previous) throw new NotFoundException('Không tìm thấy phiên để luyện lại');
+      version = previous.caseVersion;
+    }
+    const profile = readProfile(version.profile);
+    const opening = profile.opening;
     if (input.assignmentId) await this.assertAssigned(user.id, input.assignmentId, c.id);
+    // Phòng sư phạm với học sinh bắt đầu trước lớp
+    const setting = profile.activity === 'PEDAGOGY' && counterpartOf(profile) === 'STUDENT' ? ('CLASS' as const) : null;
 
     const session = await this.prisma.practiceSession.create({
       data: {
@@ -49,9 +62,10 @@ export class SessionsService {
         caseVersionId: version.id,
         renderMode: input.renderMode ?? 'THREE_D',
         assignmentId: input.assignmentId ?? null,
-        // Câu mở đầu của thân chủ là lượt đầu tiên trong transcript
+        clientState: setting ? { setting } : undefined,
+        // Câu mở đầu của nhân vật là lượt đầu tiên trong transcript
         messages: opening
-          ? { create: { seq: 1, speaker: 'CLIENT', content: opening.text, emotion: opening.emotion ?? null } }
+          ? { create: { seq: 1, speaker: 'CLIENT', content: opening.text, emotion: opening.emotion ?? null, setting } }
           : undefined,
       },
     });
@@ -60,7 +74,7 @@ export class SessionsService {
       action: AUDIT.SESSION_STARTED,
       entityType: 'practice_session',
       entityId: session.id,
-      after: { caseId: c.id, versionNo: version.versionNo },
+      after: { caseId: c.id, versionNo: version.versionNo, ...(input.retryOf ? { retryOf: input.retryOf } : {}) },
     });
     return { id: session.id };
   }
@@ -106,6 +120,7 @@ export class SessionsService {
       startedAt: s.startedAt.toISOString(),
       endedAt: s.endedAt?.toISOString() ?? null,
       caseTitle: s.caseVersion.case.title,
+      activity: readProfile(s.caseVersion.profile).activity,
       clientName: readProfile(s.caseVersion.profile).clientName,
       studentTurns: s._count.messages,
       retentionUntil: s.retentionUntil?.toISOString() ?? null,
@@ -214,10 +229,15 @@ export class SessionsService {
       case: {
         id: v.case.id,
         title: v.case.title,
+        activity: profile.activity,
         clientName: profile.clientName,
+        counterpartRole: counterpartOf(profile),
+        grade: profile.grade ?? null,
         avatarKey: v.avatarKey as AvatarKey,
         maxDurationMin: v.maxDurationMin,
+        pedagogy: pedagogyBriefOf(profile),
       },
+      setting: settingOf(s.clientState, profile.activity === 'PEDAGOGY' && counterpartOf(profile) === 'STUDENT'),
       assignment: s.assignment
         ? { id: s.assignment.id, title: s.assignment.title, dueAt: s.assignment.dueAt?.toISOString() ?? null }
         : null,

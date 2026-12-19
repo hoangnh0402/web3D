@@ -1,0 +1,31 @@
+/* Phòng tình huống sư phạm: dùng lại token của prototype, chỉ thêm các thành phần mới */
+
+/* Tab chọn hoạt động trong thư viện */
+.activity-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--card); box-shadow: var(--shadow); backdrop-filter: blur(10px); }
+.activity-tabs button { all: unset; box-sizing: border-box; padding: 8px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--navy-900); cursor: pointer; transition: background .25s, color .25s; }
+.activity-tabs button[aria-selected='true'] { background: var(--navy); color: #fff; }
+.activity-tabs button[aria-selected='true'] .muted { color: #DCEBFF; }
+.activity-tabs button:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+
+/* Hai thẻ hoạt động trên trang chủ sinh viên */
+.activity-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.activity-card { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 16px; align-items: center; padding: 18px; border-radius: var(--r-l); background: var(--card-solid); border: 1px solid var(--line); box-shadow: var(--shadow); }
+.activity-card .pic { aspect-ratio: 4 / 3; border-radius: var(--r-m); background-size: cover; background-position: center; }
+.activity-card h2 { font-size: 18px; }
+.activity-card p { margin-top: 4px; }
+.activity-card .btn { margin-top: 10px; }
+@media (max-width: 760px) { .activity-cards { grid-template-columns: minmax(0, 1fr); } .activity-card { grid-template-columns: 88px minmax(0, 1fr); } }
+
+/* Nhãn Trước lớp / Trao đổi riêng: có chữ và biểu tượng, không chỉ dùng màu */
+.setting-badge { display: inline-flex; align-items: center; gap: 6px; }
+.setting-badge.private { background: rgba(30, 117, 82, .82); color: #fff; }
+
+/* Lượt nói có nhãn vai và ngữ cảnh */
+.msg .role-tag { font-weight: 600; }
+.msg .where { padding: 1px 8px; border-radius: 999px; background: var(--card-2); color: var(--ink-2); font-size: 11.5px; }
+
+/* Thanh thao tác phòng sư phạm: Kết thúc tách xa nút Gửi */
+.talk-tools { display: flex; gap: 8px; flex-wrap: wrap; padding: 10px 18px; border-bottom: 1px solid var(--line); background: var(--card-3); }
+
+/* Trang chuẩn bị: sự việc quan sát được */
+.situation { border-left: 4px solid var(--accent); padding: 10px 14px; background: var(--card-3); border-radius: 0 var(--r-s) var(--r-s) 0; font-size: 16px; }

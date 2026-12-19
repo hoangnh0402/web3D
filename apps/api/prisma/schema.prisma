@@ -102,6 +102,13 @@ enum Emotion {
   TENSE
   RELIEVED
   HESITANT
+  ANGRY
+}
+
+/// Ngữ cảnh trao đổi trong phòng sư phạm
+enum TalkSetting {
+  CLASS
+  PRIVATE
 }
 
 enum AssessmentStatus {
@@ -118,6 +125,11 @@ enum SkillCode {
   SUMMARIZING
   AUTONOMY
   ETHICS_SAFETY
+  PED_INQUIRY
+  PED_COMMUNICATION
+  PED_CLASSROOM
+  PED_RESOLUTION
+  PED_SAFETY
 }
 
 enum SubmissionStatus {
@@ -409,6 +421,8 @@ model Message {
   emotion       Emotion?
   /// Mã lượt do trình duyệt sinh, chống tạo lượt trùng khi gửi lại
   clientTurnId  String?    @map("client_turn_id")
+  /// Phòng sư phạm: lượt diễn ra trước lớp hay trao đổi riêng. null với phòng tham vấn.
+  setting       TalkSetting?
   createdAt     DateTime   @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime   @updatedAt @map("updated_at") @db.Timestamptz
 
