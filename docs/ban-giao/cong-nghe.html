@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>SEELAB – Tài liệu công nghệ</title>
+<!-- Nguồn của Tai-lieu-cong-nghe-SEELAB.pdf. In lại bằng: python deploy/demo/in-tai-lieu.py cong-nghe -->
+<style>
+  /* Font Be Vietnam Pro (OFL-1.1) lưu ngay cạnh tài liệu, không tải từ Internet */
+  @font-face { font-family: 'BVP'; font-weight: 400; src: url(fonts/be-vietnam-pro-vietnamese-400-normal.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+  @font-face { font-family: 'BVP'; font-weight: 400; src: url(fonts/be-vietnam-pro-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: 'BVP'; font-weight: 500; src: url(fonts/be-vietnam-pro-vietnamese-500-normal.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+  @font-face { font-family: 'BVP'; font-weight: 500; src: url(fonts/be-vietnam-pro-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: 'BVP'; font-weight: 600; src: url(fonts/be-vietnam-pro-vietnamese-600-normal.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+  @font-face { font-family: 'BVP'; font-weight: 600; src: url(fonts/be-vietnam-pro-latin-600-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+  @font-face { font-family: 'BVP'; font-weight: 700; src: url(fonts/be-vietnam-pro-vietnamese-700-normal.woff2) format('woff2'); unicode-range: U+0102-0103, U+0110-0111, U+0128-0129, U+0168-0169, U+01A0-01A1, U+01AF-01B0, U+0300-0301, U+0303-0304, U+0308-0309, U+0323, U+0329, U+1EA0-1EF9, U+20AB; }
+  @font-face { font-family: 'BVP'; font-weight: 700; src: url(fonts/be-vietnam-pro-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+
+  :root {
+    --navy: #1D4ED8; --navy-950: #0B1B4D; --sky: #3E8FDB; --ink: #16213B; --ink-2: #3C4A66; --ink-3: #6B7792;
+    --line: #DCE5F5; --soft: #EEF4FF; --ok: #0F7A4F; --ok-soft: #E3F6EC; --warn: #8A5A00; --warn-soft: #FFF4DB; --danger: #B42318; --danger-soft: #FDECEA;
+  }
+  @page { size: A4; margin: 16mm 15mm 18mm; }
+  @page :first { margin: 0; }
+  * { box-sizing: border-box; }
+  html { font-family: 'BVP', 'Segoe UI', sans-serif; color: var(--ink); font-size: 10.6pt; line-height: 1.55; }
+  body { margin: 0; }
+  h1, h2, h3, h4 { color: var(--navy-950); line-height: 1.25; margin: 0; }
+  h2 { font-size: 19pt; font-weight: 700; margin: 0 0 4mm; padding-bottom: 2.5mm; border-bottom: 2px solid var(--navy); break-after: avoid; }
+  h3 { font-size: 13pt; font-weight: 700; margin: 6mm 0 2mm; break-after: avoid; }
+  h4 { font-size: 11pt; font-weight: 600; margin: 4mm 0 1.5mm; break-after: avoid; }
+  p { margin: 0 0 2.5mm; }
+  ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+  li { margin-bottom: 1.2mm; }
+  b, strong { font-weight: 600; color: var(--navy-950); }
+  code, .k { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 9.6pt; background: var(--soft); border: 1px solid var(--line); border-radius: 4px; padding: 0 1.5mm; color: var(--navy-950); white-space: nowrap; }
+  .chapter { break-before: page; }
+  .muted { color: var(--ink-3); }
+  .small { font-size: 9.2pt; }
+
+  /* Bìa */
+  .cover { height: 297mm; padding: 26mm 22mm; display: flex; flex-direction: column; background: linear-gradient(160deg, #0B1B4D 0%, #1D4ED8 62%, #5DB2FF 100%); color: #fff; break-after: page; }
+  .cover .brand { display: flex; align-items: center; gap: 4mm; font-weight: 700; letter-spacing: .28em; font-size: 15pt; }
+  .cover .brand .mark { width: 17mm; height: 17mm; flex: none; border-radius: 50%; background: #fff; display: grid; place-items: center; box-shadow: 0 2mm 5mm rgba(0,0,0,.25); }
+  .cover .brand .mark img { width: 12.5mm; height: auto; }
+  .cover .brand .word { height: 8mm; width: auto; display: block; filter: brightness(0) invert(1); }
+  .cover .brand small { display: block; font-weight: 400; letter-spacing: .02em; font-size: 9.5pt; opacity: .85; margin-top: 1mm; }
+  .logo-row { display: flex; gap: 6mm; align-items: center; break-inside: avoid; }
+  .logo-row img { width: 26mm; height: 26mm; flex: none; }
+  .cover h1 { color: #fff; font-size: 34pt; font-weight: 700; margin: 32mm 0 6mm; line-height: 1.15; }
+  .cover .sub { font-size: 14pt; opacity: .92; max-width: 140mm; }
+  .cover > img { margin-top: 14mm; width: 100%; border-radius: 6mm; box-shadow: 0 10mm 24mm rgba(0,0,0,.35); }
+  .cover .meta { margin-top: auto; font-size: 10pt; opacity: .85; display: flex; justify-content: space-between; }
+
+  /* Khối nhấn */
+  .box { border-radius: 3mm; padding: 3mm 4mm; margin: 3mm 0 4mm; border: 1px solid var(--line); background: var(--soft); break-inside: avoid; }
+  .box > :last-child { margin-bottom: 0; }
+  .box .t { font-weight: 700; display: block; margin-bottom: 1mm; color: var(--navy-950); }
+  .box.ok { background: var(--ok-soft); border-color: #B7E4CB; }
+  .box.warn { background: var(--warn-soft); border-color: #F1D79B; }
+  .box.danger { background: var(--danger-soft); border-color: #F4C2BD; }
+
+  /* Các bước đánh số */
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; position: relative; padding-left: 10mm; margin-bottom: 3mm; break-inside: avoid; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: .3mm; width: 6.5mm; height: 6.5mm; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 700; font-size: 9.5pt; display: grid; place-items: center; }
+
+  table { width: 100%; border-collapse: collapse; margin: 2mm 0 4mm; font-size: 9.6pt; }
+  th, td { border: 1px solid var(--line); padding: 1.8mm 2.4mm; text-align: left; vertical-align: top; }
+  th { background: var(--soft); color: var(--navy-950); font-weight: 600; }
+  tr { break-inside: avoid; }
+
+  figure { margin: 3mm 0 4mm; break-inside: avoid; }
+  figure img { width: 100%; display: block; border-radius: 2mm; border: 1px solid var(--line); }
+  figcaption { font-size: 8.8pt; color: var(--ink-3); margin-top: 1.2mm; text-align: center; }
+  figure.narrow { width: 72%; margin-left: auto; margin-right: auto; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .two figure { margin: 0 0 3mm; }
+
+  /* Mục lục */
+  .toc { list-style: none; padding: 0; font-size: 11pt; }
+  .toc li { display: flex; gap: 3mm; padding: 2mm 0; border-bottom: 1px dashed var(--line); }
+  .toc b { min-width: 9mm; color: var(--navy); }
+
+  /* Cảnh quay */
+  .scene { border: 1px solid var(--line); border-radius: 3mm; margin: 0 0 5mm; overflow: hidden; break-inside: avoid; }
+  .scene-head { display: flex; align-items: baseline; gap: 3mm; background: var(--navy-950); color: #fff; padding: 2.2mm 4mm; }
+  .scene-head .n { font-weight: 700; font-size: 10pt; background: #5DB2FF; color: var(--navy-950); border-radius: 2mm; padding: 0 2mm; }
+  .scene-head h4 { color: #fff; margin: 0; font-size: 11.5pt; flex: 1; }
+  .scene-head .time { font-size: 9pt; opacity: .85; white-space: nowrap; }
+  .scene-body { display: grid; grid-template-columns: 1.15fr 1fr; gap: 4mm; padding: 3mm 4mm; }
+  .scene-body.full { grid-template-columns: 1fr; }
+  .scene-body h5 { margin: 0 0 1mm; font-size: 9pt; text-transform: uppercase; letter-spacing: .06em; color: var(--sky); }
+  .scene-body ol, .scene-body ul { font-size: 9.6pt; margin-bottom: 2mm; padding-left: 5mm; }
+  .say { background: #F6F9FF; border-left: 3px solid var(--sky); padding: 2mm 3mm; font-size: 9.6pt; font-style: italic; color: var(--ink-2); margin-bottom: 2mm; border-radius: 0 2mm 2mm 0; }
+  .scene-body figure { margin: 0; }
+  .scene-body figure img { border-radius: 1.5mm; }
+
+  .line-tbl td:first-child { width: 8mm; text-align: center; font-weight: 700; color: var(--navy); }
+  .line-tbl .stu { font-weight: 600; color: var(--navy-950); }
+  .acc td:nth-child(2), .acc td:nth-child(3) { font-family: 'Cascadia Mono', Consolas, monospace; font-weight: 600; color: var(--navy-950); }
+  .kbd { display: inline-block; border: 1px solid #B9C6E0; border-bottom-width: 2px; border-radius: 1.2mm; padding: 0 1.5mm; font-size: 9pt; background: #fff; font-weight: 600; white-space: nowrap; }
+  .file { font-weight: 700; color: var(--navy); white-space: nowrap; }
+</style>
+<style>
+  .arch { display: grid; gap: 2.5mm; margin: 3mm 0 4mm; break-inside: avoid; }
+  .arch .row { display: grid; gap: 2.5mm; }
+  .node { border: 1.5px solid var(--navy); border-radius: 2.5mm; padding: 2.2mm 3mm; background: #fff; font-size: 9.4pt; }
+  .node b { display: block; font-size: 10pt; }
+  .node.ext { border-style: dashed; border-color: #8A5A00; background: var(--warn-soft); }
+  .node.db { background: var(--ok-soft); border-color: var(--ok); }
+  .node.dark { background: var(--navy-950); color: #fff; border-color: var(--navy-950); }
+  .node.dark b { color: #fff; }
+  .arrow { text-align: center; color: var(--navy); font-weight: 700; font-size: 10pt; line-height: 1; }
+  .steps { counter-reset: s; list-style: none; padding: 0; }
+  .steps > li { counter-increment: s; position: relative; padding: 2mm 0 2mm 11mm; border-bottom: 1px dashed var(--line); break-inside: avoid; }
+  .steps > li::before { content: counter(s); position: absolute; left: 0; top: 2mm; width: 7mm; height: 7mm; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 9.5pt; }
+  .qa { border: 1px solid var(--line); border-radius: 3mm; padding: 2.5mm 4mm; margin: 0 0 3mm; break-inside: avoid; }
+  .qa .q { font-weight: 700; color: var(--navy-950); margin-bottom: 1mm; }
+  .qa .q::before { content: 'Hỏi: '; color: var(--sky); }
+  .qa .a::before { content: 'Đáp: '; font-weight: 700; color: var(--ok); }
+  .tag { display: inline-block; font-size: 8.4pt; font-weight: 600; border-radius: 1.5mm; padding: 0 1.6mm; background: var(--soft); color: var(--navy); border: 1px solid var(--line); }
+  pre { font-family: 'Cascadia Mono', Consolas, monospace; font-size: 8.6pt; background: #0B1B4D; color: #E6EEFF; border-radius: 2.5mm; padding: 3mm 4mm; white-space: pre-wrap; break-inside: avoid; margin: 2mm 0 4mm; line-height: 1.45; }
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="brand">
+    <span class="mark"><img src="../../apps/web/public/brand/seelab-mark.png" alt=""></span>
+    <div>SEELAB<small>Phòng thực hành kỹ năng tham vấn và sư phạm với nhân vật AI</small></div>
+  </div>
+  <h1>Tài liệu công nghệ<br>dự án SEELAB</h1>
+  <p class="sub">Hệ thống được xây dựng thế nào, dùng công nghệ gì, AI được tích hợp ra sao. Tài liệu đọc trước để chuẩn bị phần thuyết trình về mặt công nghệ.</p>
+  <img src="anh/50-lop-hoc-3d.jpg" alt="Phòng học 3D với nhân vật học sinh">
+  <div class="meta"><span>Bản tháng 12/2026</span><span>Dành cho nhóm thuyết trình</span></div>
+</section>
+
+<section>
+  <h2>Mục lục</h2>
+  <ul class="toc">
+    <li><b>1</b> SEELAB trong một trang</li>
+    <li><b>2</b> Kiến trúc tổng thể</li>
+    <li><b>3</b> Bộ công nghệ và lý do lựa chọn</li>
+    <li><b>4</b> Cấu trúc mã nguồn</li>
+    <li><b>5</b> Một lượt hội thoại đi qua hệ thống như thế nào</li>
+    <li><b>6</b> Tích hợp AI và giọng nói</li>
+    <li><b>7</b> Phòng 3D và nhân vật</li>
+    <li><b>8</b> Dữ liệu, bảo mật và quyền riêng tư</li>
+    <li><b>9</b> Kiểm thử, triển khai và vận hành</li>
+    <li><b>10</b> Gợi ý thuyết trình và câu hỏi thường gặp</li>
+    <li><b>11</b> Bảng thuật ngữ</li>
+  </ul>
+  <div class="box"><span class="t">Cách đọc tài liệu này</span>
+    <p>Mỗi chương trả lời ba câu: <b>làm gì</b>, <b>bằng công nghệ nào</b>, <b>vì sao chọn như vậy</b>. Không cần biết lập trình để hiểu phần chính. Tên tệp trong mã nguồn được ghi kèm (dạng <code>apps/api/src/...</code>) để ai muốn xem tận nơi thì mở đúng chỗ.</p>
+    <p>Chương 5 và 6 là phần thầy cô thường hỏi sâu nhất: một câu nói của sinh viên đi qua những bước nào, và AI nằm ở đâu trong hệ thống.</p>
+  </div>
+</section>
+
+<section class="chapter">
+  <h2>1. SEELAB trong một trang</h2>
+  <p>SEELAB là website giúp sinh viên luyện kỹ năng giao tiếp nghề nghiệp. Sinh viên vào một căn phòng 3D ngay trên trình duyệt và trò chuyện với một nhân vật do AI đóng vai. Hết phiên, hệ thống tạo báo cáo nhận xét có dẫn chứng trích từ chính cuộc trò chuyện.</p>
+  <table>
+    <tr><th style="width:26%">Hoạt động</th><th>Sinh viên đóng vai</th><th>AI đóng vai</th><th>Báo cáo chấm theo</th></tr>
+    <tr><td><b>Tham vấn</b></td><td>Người tham vấn</td><td>Thân chủ (Hà Linh, Tuấn Kiệt, Mai Phương…)</td><td>Barem 18 tiêu chí, nhóm A/B/C</td></tr>
+    <tr><td><b>Tình huống sư phạm</b></td><td>Giáo viên</td><td>Học sinh tiểu học, THCS, THPT; phụ huynh; đồng nghiệp</td><td>5 tiêu chí sư phạm, thang 1–4</td></tr>
+  </table>
+  <h3>Ba vai trò người dùng</h3>
+  <ul>
+    <li><b>Sinh viên:</b> chọn ca trong thư viện, thực hành, xem báo cáo, viết tự phản tư, luyện lại.</li>
+    <li><b>Giảng viên:</b> soạn và xuất bản ca, giao bài cho lớp, theo dõi tiến độ, xem bài nộp và nhận xét.</li>
+    <li><b>Quản trị viên:</b> cấp và duyệt tài khoản, xếp lớp, cấu hình hệ thống, xem trạng thái dịch vụ và nhật ký.</li>
+  </ul>
+  <h3>Những quyết định nền tảng</h3>
+  <table>
+    <tr><th style="width:38%">Quyết định</th><th>Ý nghĩa</th></tr>
+    <tr><td>Chạy trên máy chủ nội bộ của đơn vị</td><td>Dữ liệu hội thoại không rời khỏi trường. Không gọi dịch vụ hay CDN bên ngoài lúc chạy (font, mô hình 3D, bộ giải nén đều tự lưu trữ).</td></tr>
+    <tr><td>Sinh viên nói hoặc gõ, AI trả lời bằng chữ</td><td>Không có giọng nói của AI (TTS), không khớp môi theo âm thanh. Giảm độ phức tạp và chi phí.</td></tr>
+    <tr><td>AI và nhận dạng giọng nói do bên khác làm</td><td>Web chỉ nói chuyện với AI qua một "hợp đồng" (adapter). Có bản giả lập để phát triển và chạy demo không cần Internet.</td></tr>
+    <tr><td>Phòng 3D bắt buộc, có chế độ 2D dự phòng</td><td>Máy yếu hoặc không có WebGL 2 tự chuyển sang ảnh tĩnh. Hội thoại không phụ thuộc vào phòng 3D.</td></tr>
+    <tr><td>Dữ liệu quá 14 ngày chuyển sang lưu trữ</td><td>Xóa mềm (đổi trạng thái), không xóa cứng, có ghi nhật ký.</td></tr>
+  </table>
+</section>
+
+<section class="chapter">
+  <h2>2. Kiến trúc tổng thể</h2>
+  <p>Hệ thống gồm năm khối chạy trong các container Docker trên cùng một máy chủ, cộng với dịch vụ AI ở ngoài, nối vào qua adapter.</p>
+  <div class="arch">
+    <div class="node dark"><b>Trình duyệt của người dùng</b>Giao diện React, phòng 3D WebGL, ghi âm micro. Chỉ nói chuyện với máy chủ qua HTTPS.</div>
+    <div class="arrow">↓ HTTPS</div>
+    <div class="node"><b>Caddy (cổng 80/443)</b>Cấp chứng chỉ HTTPS, chuyển yêu cầu: trang web về Next.js, đường dẫn <code>/api</code> về NestJS.</div>
+    <div class="arrow">↓</div>
+    <div class="row" style="grid-template-columns: 1fr 1fr">
+      <div class="node"><b>Web: Next.js (apps/web)</b>Chỉ lo giao diện: trang, biểu mẫu, phòng 3D. Không chứa nghiệp vụ.</div>
+      <div class="node"><b>API: NestJS (apps/api)</b>Toàn bộ nghiệp vụ: đăng nhập, phân quyền, ca, phiên, hội thoại, báo cáo, quản trị.</div>
+    </div>
+    <div class="arrow">↓</div>
+    <div class="row" style="grid-template-columns: 1fr 1fr 1fr">
+      <div class="node db"><b>PostgreSQL</b>Dữ liệu, phiên đăng nhập và hàng đợi tác vụ.</div>
+      <div class="node"><b>Worker (cùng mã NestJS)</b>Tạo báo cáo sau phiên, kết thúc phiên bỏ dở, lưu trữ dữ liệu quá hạn.</div>
+      <div class="node ext"><b>Dịch vụ AI và STT</b>Đóng vai nhân vật, chấm báo cáo, nhận dạng giọng nói. Do bên khác cung cấp.</div>
+    </div>
+  </div>
+  <p>Thêm <b>Uptime Kuma</b> để theo dõi các dịch vụ còn sống và cảnh báo khi có sự cố.</p>
+  <h3>Vì sao tách như vậy</h3>
+  <ul>
+    <li><b>Tách giao diện và nghiệp vụ:</b> Next.js chỉ hiển thị, NestJS giữ quy tắc. Mọi kiểm tra quyền nằm một chỗ ở backend, nên không thể vượt quyền bằng cách sửa giao diện.</li>
+    <li><b>Worker riêng:</b> tạo báo cáo mất vài chục giây (phải chờ AI chấm). Đẩy sang worker thì API vẫn trả lời nhanh khi cả lớp cùng nộp bài.</li>
+    <li><b>Hàng đợi chạy trên PostgreSQL</b> (thư viện pg-boss): không cần thêm Redis hay RabbitMQ, ít thành phần phải vận hành hơn.</li>
+    <li><b>AI đứng ngoài, nối qua adapter:</b> đổi nhà cung cấp AI (mô hình local, OpenAI, dịch vụ của trường) chỉ bằng biến cấu hình, không sửa mã.</li>
+  </ul>
+  <div class="box ok"><span class="t">Một câu để nhớ</span>Trình duyệt → Caddy → Next.js (giao diện) và NestJS (nghiệp vụ) → PostgreSQL; worker làm việc nặng ở nền; AI là một dịch vụ bên ngoài cắm vào qua adapter.</div>
+</section>
+
+<section class="chapter">
+  <h2>3. Bộ công nghệ và lý do lựa chọn</h2>
+  <p>Toàn bộ thư viện là mã nguồn mở, ghim đúng phiên bản (không dùng <code>^</code>, <code>~</code> hay <code>latest</code>). Danh sách đầy đủ kèm giấy phép nằm trong <code>COPYRIGHT.md</code>.</p>
+  <table>
+    <tr><th style="width:17%">Lớp</th><th style="width:27%">Công nghệ (phiên bản)</th><th>Vai trò và lý do chọn</th></tr>
+    <tr><td>Ngôn ngữ</td><td>TypeScript 6.0 (chế độ strict)</td><td>Một ngôn ngữ cho cả frontend và backend. Kiểu dữ liệu chặt giúp bắt lỗi ngay lúc viết mã.</td></tr>
+    <tr><td>Runtime</td><td>Node.js 24 LTS, pnpm 12</td><td>Bản hỗ trợ dài hạn đến 2028. pnpm quản lý monorepo nhiều gói.</td></tr>
+    <tr><td>Giao diện</td><td>Next.js 16, React 19.3</td><td>Khung web phổ biến nhất của React, có định tuyến trang, build gọn để đóng Docker.</td></tr>
+    <tr><td>Trạng thái giao diện</td><td>TanStack Query 5, Zustand 5</td><td>TanStack Query gọi API, cache, thử lại. Zustand là "cầu nối" nhỏ giữa khung chat và phòng 3D.</td></tr>
+    <tr><td>Biểu mẫu, kiểm tra dữ liệu</td><td>React Hook Form, Zod 4</td><td>Zod định nghĩa lược đồ dữ liệu một lần, dùng chung cho cả giao diện lẫn API.</td></tr>
+    <tr><td>Phòng 3D</td><td>Three.js 0.186, React Three Fiber 9.8, drei, meshoptimizer</td><td>Dựng hình WebGL 2 ngay trong trình duyệt, không cần cài phần mềm.</td></tr>
+    <tr><td>Backend</td><td>NestJS 12</td><td>Khung backend có cấu trúc module rõ ràng, tiêm phụ thuộc, dễ kiểm thử. Có Swagger sinh tài liệu API.</td></tr>
+    <tr><td>Truy cập dữ liệu</td><td>Prisma 7.10, PostgreSQL 18</td><td>Prisma mô tả bảng bằng lược đồ, sinh mã truy vấn có kiểu, quản lý migration theo phiên bản.</td></tr>
+    <tr><td>Hàng đợi</td><td>pg-boss 12</td><td>Hàng đợi tác vụ và lịch chạy định kỳ dựa trên chính PostgreSQL.</td></tr>
+    <tr><td>Bảo mật</td><td>Argon2id, cookie HttpOnly</td><td>Argon2id là chuẩn băm mật khẩu hiện đại. Cookie HttpOnly không cho mã JavaScript đọc được.</td></tr>
+    <tr><td>Nhật ký</td><td>Pino</td><td>Log dạng JSON có cấu trúc, đã lọc bỏ mật khẩu, token và nội dung hội thoại.</td></tr>
+    <tr><td>Hạ tầng</td><td>Docker Compose, Caddy 2.11, Uptime Kuma</td><td>Khởi động cả hệ thống bằng một lệnh. Caddy tự cấp HTTPS. Uptime Kuma theo dõi dịch vụ.</td></tr>
+    <tr><td>Kiểm thử</td><td>Vitest 5, Testing Library, Playwright</td><td>Kiểm thử đơn vị, tích hợp với CSDL thật và kiểm thử đầu cuối trên trình duyệt.</td></tr>
+    <tr><td>Dựng tài sản 3D</td><td>Blender 5.2 LTS, MPFB 2 (MakeHuman)</td><td>Công cụ trên máy dựng, không đóng gói vào sản phẩm. Dựng nhân vật học sinh và tính sẵn ánh sáng phòng học.</td></tr>
+  </table>
+  <div class="box"><span class="t">Nhân vật và nội thất 3D đến từ đâu</span>
+    <ul>
+      <li><b>VALID</b> (thư viện nhân vật của UCF và Google, giấy phép MIT): Hà Linh, phụ huynh, đồng nghiệp.</li>
+      <li><b>Microsoft Rocketbox</b> (MIT): Tuấn Kiệt, Mai Phương và bộ động tác ngồi ghi từ người thật.</li>
+      <li><b>MakeHuman</b> qua MPFB (tài sản CC0): sáu học sinh tiểu học, THCS, THPT.</li>
+      <li><b>Poly Haven</b> (CC0): bàn ghế, quạt trần, tủ, cây xanh, vật liệu tường và sàn.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="chapter">
+  <h2>4. Cấu trúc mã nguồn</h2>
+  <p>Dự án là một <b>monorepo</b>: nhiều phần mềm con nằm chung một kho mã, dùng chung kiểu dữ liệu.</p>
+<pre>web3D/
+├─ apps/web          Next.js: các trang, khung hội thoại, phòng 3D
+│  ├─ src/app        Trang theo vai trò: /student, /lecturer, /admin, /session, /login…
+│  ├─ src/features   room (3D), session (hội thoại), cases, rubric, blog
+│  ├─ public/3d      Nhân vật .glb.gz, ảnh nền phòng, đầu dò ánh sáng
+│  └─ tools/         Script Blender dựng học sinh, phòng học (chỉ chạy trên máy dựng)
+├─ apps/api          NestJS: API (src/main.ts) và worker (src/main.worker.ts)
+│  ├─ src/           Mỗi thư mục là một module nghiệp vụ (xem bảng dưới)
+│  └─ prisma/        Lược đồ CSDL, migration, dữ liệu mẫu, các ca mẫu
+├─ packages/shared   Lược đồ Zod và kiểu dữ liệu dùng chung cho web và API
+└─ deploy/           Docker Compose, Caddyfile, Dockerfile, sao lưu, bản demo một lần bấm</pre>
+  <h3>Các module của backend (apps/api/src)</h3>
+  <table>
+    <tr><th style="width:22%">Module</th><th>Trách nhiệm</th></tr>
+    <tr><td><code>auth</code></td><td>Đăng nhập, đăng xuất, phiên đăng nhập, băm mật khẩu, kiểm tra vai trò, đăng nhập trải nghiệm.</td></tr>
+    <tr><td><code>users</code>, <code>admin</code></td><td>Tài khoản, duyệt đăng ký, cấp mật khẩu tạm, nhập CSV, lớp học.</td></tr>
+    <tr><td><code>cases</code></td><td>Thư viện ca, trình soạn ca, phiên bản ca (sửa ca không làm hỏng phiên cũ).</td></tr>
+    <tr><td><code>sessions</code></td><td>Phiên thực hành: bắt đầu, từng lượt hội thoại, giọng nói, kết thúc, nộp bài, đẩy sự kiện thời gian thực (SSE).</td></tr>
+    <tr><td><code>ai-gateway</code></td><td>Cổng giao tiếp với AI: 4 adapter, prompt nhập vai, prompt chấm điểm.</td></tr>
+    <tr><td><code>assessment</code></td><td>Tạo báo cáo, kiểm chứng dẫn chứng, xuất báo cáo.</td></tr>
+    <tr><td><code>lecturer</code></td><td>Giao bài, tiến độ lớp, xem bài nộp, nhận xét.</td></tr>
+    <tr><td><code>worker</code>, <code>queue</code></td><td>Hàng đợi báo cáo, quét phiên bỏ dở mỗi phút, lưu trữ dữ liệu quá hạn lúc 2 giờ sáng.</td></tr>
+    <tr><td><code>audit</code>, <code>health</code>, <code>settings</code></td><td>Nhật ký thao tác, kiểm tra sức khỏe dịch vụ, cấu hình hệ thống.</td></tr>
+    <tr><td><code>common</code></td><td>Chống CSRF, kiểm tra dữ liệu đầu vào bằng Zod, định dạng lỗi, lọc log.</td></tr>
+  </table>
+  <div class="box"><span class="t">Điểm hay để trình bày: một lược đồ, hai nơi dùng</span>
+    <p>Lược đồ Zod trong <code>packages/shared</code> (ví dụ: lượt hội thoại, hồ sơ ca, báo cáo) được giao diện dùng để kiểm tra biểu mẫu, và API dùng để kiểm tra dữ liệu gửi lên. Hai bên không bao giờ "hiểu khác nhau" về dữ liệu.</p>
+  </div>
+</section>
+
+<section class="chapter">
+  <h2>5. Một lượt hội thoại đi qua hệ thống như thế nào</h2>
+  <p>Đây là luồng quan trọng nhất. Giả sử sinh viên nói: <i>"Mình sẵn sàng lắng nghe, bạn cứ kể từ từ."</i></p>
+  <ol class="steps">
+    <li><b>Ghi âm trên trình duyệt.</b> Trình duyệt xin quyền micro và ghi bằng <code>MediaRecorder</code>. Bấm dừng, đoạn âm thanh được gửi lên <code>POST /api/sessions/:id/speech</code>. Nếu gõ phím thì bỏ qua bước 1–2.</li>
+    <li><b>Nhận dạng giọng nói (STT).</b> API chuyển âm thanh sang dịch vụ STT, nhận lại văn bản và trả về để sinh viên <b>sửa trước khi gửi</b>. Âm thanh chỉ nằm trong bộ nhớ của yêu cầu, không ghi ra đĩa hay CSDL.</li>
+    <li><b>Gửi lượt nói.</b> Trình duyệt gọi <code>POST /api/sessions/:id/turns</code>. API kiểm tra đăng nhập, quyền sở hữu phiên, dữ liệu hợp lệ, rồi <b>lưu lời sinh viên ngay</b> và trả lời trình duyệt.</li>
+    <li><b>Gọi AI ở nền.</b> API gom đủ ngữ cảnh: hồ sơ ca, trạng thái nhân vật, lịch sử hội thoại, câu vừa nói. Gửi sang dịch vụ AI qua adapter. Không gửi họ tên hay tên đăng nhập của sinh viên, chỉ gửi mã phiên.</li>
+    <li><b>Trả lời dần từng chữ.</b> AI trả về từng phần câu (streaming). API đẩy ngay xuống trình duyệt qua kênh <b>SSE</b> (<code>GET /api/sessions/:id/events</code>), nên chữ hiện dần như người đang gõ.</li>
+    <li><b>Kết thúc lượt.</b> Phần cuối gồm toàn văn câu trả lời, <b>cảm xúc</b> của nhân vật (bình thường, lo lắng, buồn…), trạng thái mới của nhân vật và <b>cờ nguy cơ</b>. API lưu tất cả vào CSDL.</li>
+    <li><b>Phòng 3D phản ứng.</b> Cảm xúc mới được chuyển sang phòng 3D: nhân vật đổi nét mặt, dáng ngồi, ánh nhìn, miệng mấp máy trong lúc chữ đang hiện.</li>
+    <li><b>An toàn.</b> Nếu có cờ nguy cơ cao (ví dụ ý nghĩ tự hại), hệ thống ghi sự kiện an toàn và hiện hướng dẫn an toàn cho sinh viên.</li>
+  </ol>
+  <h3>Khi AI chậm hoặc lỗi</h3>
+  <ul>
+    <li>Chờ chữ đầu tiên tối đa 15 giây, cả lượt tối đa 60 giây.</li>
+    <li>Tự thử lại 2 lần, chờ tăng dần. Nếu dịch vụ báo quá tải (HTTP 429) thì chờ đúng thời gian dịch vụ yêu cầu.</li>
+    <li>Lỗi không nên thử lại (sai khóa, yêu cầu sai) thì báo ngay, không thử vô ích.</li>
+  </ul>
+  <h3>Sau khi kết thúc phiên</h3>
+  <ol class="steps">
+    <li>Sinh viên bấm kết thúc. API đóng phiên và đặt một việc "tạo báo cáo" vào hàng đợi.</li>
+    <li>Worker lấy việc (chạy song song tối đa 4 báo cáo), gửi toàn bộ hội thoại cùng bảng tiêu chí sang AI để chấm.</li>
+    <li>Worker <b>kiểm chứng từng dẫn chứng</b>: trích dẫn AI đưa ra phải có thật trong đúng lượt được nêu. Dẫn chứng bịa bị loại.</li>
+    <li>Báo cáo được lưu và hiện cho sinh viên. Phiên bỏ dở quá thời gian chờ sẽ được worker tự kết thúc (quét mỗi phút).</li>
+  </ol>
+</section>
+
+<section class="chapter">
+  <h2>6. Tích hợp AI và giọng nói</h2>
+  <h3>6.1. Mẫu thiết kế adapter: AI là một "ổ cắm"</h3>
+  <p>Toàn bộ backend chỉ biết một giao diện tên <code>AiGateway</code> với năm việc: <b>trả lời một lượt</b>, <b>chấm báo cáo</b>, <b>nhận dạng giọng nói</b>, và hai hàm <b>kiểm tra sức khỏe</b> (AI, STT). Đằng sau là bốn cách cắm, chọn bằng biến môi trường <code>AI_PROVIDER</code>:</p>
+  <table>
+    <tr><th style="width:20%">Adapter</th><th style="width:24%">Cấu hình</th><th>Dùng khi nào</th></tr>
+    <tr><td><b>mock</b></td><td><code>AI_PROVIDER=mock</code></td><td>Kiểm thử tự động: câu trả lời cố định, kết quả lặp lại được.</td></tr>
+    <tr><td><b>simple</b></td><td><code>AI_PROVIDER=simple</code></td><td>AI tối giản chạy ngay trong máy chủ, theo luật dựng từ hồ sơ ca. Không cần Internet, không cần khóa. Bản demo dùng adapter này.</td></tr>
+    <tr><td><b>http (hợp đồng)</b></td><td><code>AI_PROVIDER=http</code><br><code>AI_PROTOCOL=contract</code></td><td>Dịch vụ AI của đầu mối AI, theo hợp đồng trong <code>docs/srs/07</code>: <code>POST /v1/client-turns</code>, <code>/v1/assessments</code>, nhận dạng giọng nói.</td></tr>
+    <tr><td><b>http (OpenAI)</b></td><td><code>AI_PROVIDER=http</code><br><code>AI_PROTOCOL=openai</code></td><td>Bất kỳ dịch vụ nào tương thích API Chat Completions của OpenAI (OpenAI, proxy nội bộ, mô hình mở chạy local). Mô hình chọn bằng <code>AI_MODEL</code>.</td></tr>
+  </table>
+  <p>Mã chọn adapter nằm trong <code>apps/api/src/ai-gateway/ai-gateway.module.ts</code>. Đổi nhà cung cấp AI không phải sửa dòng nghiệp vụ nào.</p>
+
+  <h3>6.2. Hợp đồng với dịch vụ AI</h3>
+  <p>Dịch vụ AI <b>không lưu trạng thái</b>: mỗi yêu cầu mang đủ ngữ cảnh, nên có thể chạy nhiều bản song song.</p>
+<pre>POST /v1/client-turns
+{ "requestId": "…", "sessionId": "…",
+  "caseProfile":  { hồ sơ nhân vật: hoàn cảnh, tính cách, điều được tiết lộ dần… },
+  "clientState":  { trạng thái do AI trả ở lượt trước, backend giữ nguyên gửi lại },
+  "history":      [ { "seq": 1, "speaker": "STUDENT", "content": "…" }, … ],
+  "utterance":    { "seq": 3, "content": "Mình sẵn sàng lắng nghe…", "inputMode": "VOICE" } }
+
+→ trả dần (text/event-stream):
+event: delta   data: {"text":"Dạ, "}
+event: done    data: {"text":"Dạ, dạo này em thấy mệt lắm.", "emotion":"ANXIOUS",
+                      "clientState":{…}, "riskFlag":null, "usage":{…}}</pre>
+  <ul>
+    <li><b>requestId</b> giúp gọi lại an toàn: gửi lại cùng mã không bị tính thành lượt mới.</li>
+    <li><b>emotion</b> quyết định nét mặt và dáng ngồi của nhân vật 3D.</li>
+    <li><b>riskFlag</b> là tín hiệu nguy cơ để web hiện hướng dẫn an toàn.</li>
+    <li><b>usage</b> (mô hình, số token) phục vụ thống kê sử dụng ở trang quản trị.</li>
+  </ul>
+
+  <h3>6.3. Giữ AI đúng vai</h3>
+  <p>Với adapter OpenAI, backend tự soạn <b>prompt hệ thống</b> từ hồ sơ ca (<code>case-guidance.ts</code> cho tham vấn, <code>pedagogy-guidance.ts</code> cho sư phạm): nhân vật là ai, đang cảm thấy gì, được tiết lộ thông tin nào ở giai đoạn nào, không được chẩn đoán hay đóng vai chuyên gia. Ở phòng sư phạm còn có bối cảnh <b>Trước lớp</b> hay <b>Trao đổi riêng</b>.</p>
+  <div class="box warn"><span class="t">Quyết định quan trọng: phần nào để AI tự quyết, phần nào backend quyết</span>
+    <p>Việc học sinh có đồng ý ra trao đổi riêng hay còn do dự <b>do backend quyết</b>, theo số lần do dự ghi trong ca. AI chỉ cần nói cho đúng. Nhờ vậy nhãn bối cảnh luôn nhất quán dù dùng dịch vụ AI nào. Tương tự, dẫn chứng trong báo cáo luôn được backend kiểm chứng lại.</p>
+  </div>
+
+  <h3>6.4. AI chấm báo cáo</h3>
+  <ul>
+    <li><b>Tham vấn:</b> chấm theo Barem 18 tiêu chí chia ba nhóm A/B/C, mỗi tiêu chí có mức, lý do, gợi ý cải thiện, mức đủ dẫn chứng và trích dẫn. Có thể đánh dấu cảnh báo nghiêm trọng.</li>
+    <li><b>Tình huống sư phạm:</b> 5 tiêu chí (Tìm hiểu sự việc, Giao tiếp sư phạm, Duy trì lớp học, Giải quyết tình huống, An toàn và phối hợp), thang 1–4 hoặc "Chưa đủ dữ liệu".</li>
+    <li>Kết quả AI trả về được kiểm tra theo lược đồ. Trích dẫn được chuẩn hóa (bỏ dấu câu, không phân biệt hoa thường) rồi so khớp với đúng lượt hội thoại. Trích dẫn quá ngắn bị loại vì dễ khớp ngẫu nhiên.</li>
+  </ul>
+  <p>AI <b>hỗ trợ</b> chấm, không thay giảng viên: giảng viên xem bài nộp và viết nhận xét riêng.</p>
+
+  <h3>6.5. Giọng nói</h3>
+  <ul>
+    <li>Chỉ có chiều <b>sinh viên nói → chữ</b> (STT). AI không đọc to câu trả lời.</li>
+    <li>Định dạng nhận: webm, mp4, ogg, wav, m4a, mpeg; tối đa 10 MB; chờ STT tối đa 15 giây.</li>
+    <li>Micro chỉ dùng được qua HTTPS, đó là lý do Caddy cấp chứng chỉ ngay cả trong mạng nội bộ.</li>
+    <li>Văn bản nhận dạng được đưa vào ô nhập để sinh viên sửa lỗi trước khi gửi, kèm độ tin cậy nếu dịch vụ trả.</li>
+  </ul>
+</section>
+
+<section class="chapter">
+  <h2>7. Phòng 3D và nhân vật</h2>
+  <div class="two">
+    <figure><img src="anh/50-lop-hoc-3d.jpg" alt=""><figcaption>Lớp học: bối cảnh Trước lớp</figcaption></figure>
+    <figure><img src="anh/51-goc-lop-3d.jpg" alt=""><figcaption>Góc lớp: bối cảnh Trao đổi riêng</figcaption></figure>
+  </div>
+  <h3>7.1. Kỹ thuật "ảnh nền tính sẵn" (baked backplate)</h3>
+  <p>Vẽ cả căn phòng 3D với ánh sáng đẹp ngay trên trình duyệt sẽ rất nặng. SEELAB làm khác:</p>
+  <ol>
+    <li>Căn phòng được dựng và <b>tính ánh sáng trước</b> bằng phần mềm chuyên dụng (Blender Cycles, kỹ thuật dò tia path tracing), xuất thành một ảnh rất rộng (2800 px).</li>
+    <li>Cùng lúc đo <b>ánh sáng tại chỗ ngồi</b> của nhân vật thành một "đầu dò ánh sáng" (ảnh toàn cảnh 360°).</li>
+    <li>Trên web, ảnh nền được đặt đúng vào mặt phẳng ảnh của máy quay. Máy quay chỉ xoay tại chỗ (kéo chuột, phím mũi tên), nên phối cảnh luôn đúng.</li>
+    <li>Chỉ <b>nhân vật</b> là vật thể 3D thật, được chiếu sáng bằng chính đầu dò ánh sáng đó, nên hòa vào căn phòng.</li>
+  </ol>
+  <p>Kết quả: chất lượng gần ảnh chụp mà máy tính phổ thông vẫn chạy mượt. Bố cục máy quay và chỗ ngồi nằm trong một tệp chung (<code>places.json</code>) mà cả script Blender lẫn mã web cùng đọc, nên hai bên luôn khớp nhau.</p>
+  <figure class="narrow"><img src="anh/52-anh-nen-lop-hoc.png" alt=""><figcaption>Ảnh nền lớp học tính sẵn bằng Blender, chưa có nhân vật</figcaption></figure>
+
+  <h3>7.2. Nhân vật sống động thế nào</h3>
+  <table>
+    <tr><th style="width:26%">Thành phần</th><th>Cách làm</th></tr>
+    <tr><td>Dáng ngồi</td><td><b>IK</b> (động học ngược): đặt bàn chân xuống sàn, bàn tay lên đùi, máy tự tính góc hông, gối, khuỷu tay. Dùng được cho mọi chiều cao, kể cả học sinh tiểu học trên ghế nhỏ.</td></tr>
+    <tr><td>Chuyển động thân</td><td>Động tác ngồi ghi từ người thật của Rocketbox (thở, chờ, thư giãn, bồn chồn, suy nghĩ), lấy phần độ lệch của thân, cổ, đầu, vai rồi chồng lên tư thế IK (<code>motion.ts</code>).</td></tr>
+    <tr><td>Nét mặt</td><td>Morph target (hình dạng khuôn mặt soạn sẵn): nhíu mày, mím môi, cười… trộn theo cảm xúc AI trả về.</td></tr>
+    <tr><td>Ánh nhìn</td><td>Lúc nhìn người dùng, lúc liếc đi; tỉ lệ nhìn thẳng thay đổi theo cảm xúc (buồn thì cúi nhìn nhiều hơn). Chớp mắt ngẫu nhiên.</td></tr>
+    <tr><td>Khi đang "nói"</td><td>Miệng mấp máy theo nhịp âm tiết tiếng Việt và gật đầu nhẹ trong lúc chữ hiện ra (không có âm thanh).</td></tr>
+    <tr><td>Ngón tay</td><td>Co duỗi rất nhẹ, lệch nhịp; lo lắng thì mân mê rõ hơn.</td></tr>
+  </table>
+
+  <h3>7.3. Quy trình dựng tài sản (trên máy dựng, không đóng gói vào web)</h3>
+  <ul>
+    <li><code>tools/blender/build-students.py</code>: tạo học sinh bằng MakeHuman theo tuổi và giới tính, mặc đồng phục, khăn quàng đỏ cho học sinh tiểu học, làm mềm nét mặt cho dễ nhìn, xuất <code>.glb.gz</code>.</li>
+    <li><code>tools/blender/bake-classroom.py</code>: dựng lớp học từ nội thất Poly Haven, chữ "LỚP HỌC HẠNH PHÚC", bảng tin, tính ánh sáng, xuất ảnh nền và đầu dò ánh sáng.</li>
+    <li>Tệp được nén gzip, giải nén bằng API có sẵn của trình duyệt, không cần thư viện ngoài.</li>
+  </ul>
+
+  <h3>7.4. Không để 3D làm hỏng hội thoại</h3>
+  <ul>
+    <li>Phòng 3D được tải riêng và muộn (<code>dynamic(..., { ssr: false })</code>), nằm trong một "vùng cách ly lỗi" (error boundary). 3D lỗi thì khung chat vẫn chạy.</li>
+    <li>Máy không có WebGL 2 hoặc mất ngữ cảnh đồ họa tự chuyển sang <b>chế độ nhẹ 2D</b> (ảnh tĩnh).</li>
+    <li>Tự giảm tốc độ vẽ khi người dùng không thao tác để máy đỡ nóng, đỡ tốn pin.</li>
+  </ul>
+</section>
+
+<section class="chapter">
+  <h2>8. Dữ liệu, bảo mật và quyền riêng tư</h2>
+  <h3>8.1. Mô hình dữ liệu</h3>
+  <p>CSDL PostgreSQL có khoảng 21 bảng, quản lý bằng Prisma, mỗi thay đổi cấu trúc là một migration có phiên bản. Các nhóm chính:</p>
+  <table>
+    <tr><th style="width:26%">Nhóm</th><th>Bảng tiêu biểu</th></tr>
+    <tr><td>Người dùng</td><td>User, AuthSession (phiên đăng nhập), PasswordRequest, Class, ClassMember</td></tr>
+    <tr><td>Nội dung</td><td>Case, CaseVersion (mỗi lần sửa ca là một phiên bản mới)</td></tr>
+    <tr><td>Giao bài</td><td>Assignment, AssignmentTarget, Submission</td></tr>
+    <tr><td>Thực hành</td><td>PracticeSession, Message (từng lượt, kèm cảm xúc và bối cảnh), SafetyEvent</td></tr>
+    <tr><td>Báo cáo</td><td>Assessment, AssessmentScore, AssessmentEvidence, Reflection</td></tr>
+    <tr><td>Vận hành</td><td>AiUsage (thống kê dùng AI), AuditLog (nhật ký), SystemSetting</td></tr>
+  </table>
+  <h3>8.2. Bảo mật</h3>
+  <ul>
+    <li><b>Mật khẩu</b> băm bằng Argon2id, không lưu dạng đọc được. Bắt buộc đổi mật khẩu ở lần đăng nhập đầu.</li>
+    <li><b>Phiên đăng nhập</b> lưu ở máy chủ, trình duyệt chỉ giữ mã trong cookie <code>HttpOnly</code> (JavaScript không đọc được), <code>SameSite=Lax</code>, bật <code>Secure</code> khi chạy HTTPS.</li>
+    <li><b>Phân quyền theo vai trò</b> ở backend: mỗi đường dẫn API khai báo vai trò được phép; sinh viên chỉ thấy phiên của chính mình.</li>
+    <li><b>Chống CSRF:</b> mọi yêu cầu thay đổi dữ liệu phải có header <code>X-Requested-With</code>, thiếu thì bị từ chối.</li>
+    <li><b>Kiểm tra dữ liệu vào</b> bằng lược đồ Zod trước khi đến nghiệp vụ.</li>
+    <li><b>Nhật ký thao tác</b> (AuditLog) ghi lại các thay đổi quan trọng: ai làm, lúc nào, trước và sau.</li>
+    <li>Khóa dịch vụ AI chỉ nằm ở backend, trình duyệt không bao giờ gọi AI trực tiếp.</li>
+  </ul>
+  <h3>8.3. Quyền riêng tư</h3>
+  <ul>
+    <li>Không ghi log mật khẩu, token, nội dung hội thoại hay âm thanh.</li>
+    <li>Âm thanh không được lưu. Chỉ văn bản sinh viên đã xác nhận mới vào CSDL.</li>
+    <li>Không gửi họ tên, tên đăng nhập của sinh viên sang dịch vụ AI.</li>
+    <li>Phiên quá 14 ngày được worker chuyển sang trạng thái Đã lưu trữ lúc 2 giờ sáng mỗi ngày (xóa mềm, có ghi nhật ký).</li>
+    <li>Toàn bộ hệ thống chạy trong mạng nội bộ, không phụ thuộc dịch vụ bên ngoài (trừ dịch vụ AI nếu đơn vị chọn dùng).</li>
+  </ul>
+</section>
+
+<section class="chapter">
+  <h2>9. Kiểm thử, triển khai và vận hành</h2>
+  <h3>9.1. Kiểm tra chất lượng</h3>
+  <table>
+    <tr><th style="width:30%">Lệnh</th><th>Kiểm tra gì</th></tr>
+    <tr><td><code>pnpm lint</code></td><td>Quy tắc viết mã (ESLint).</td></tr>
+    <tr><td><code>pnpm typecheck</code></td><td>Kiểu dữ liệu TypeScript ở chế độ strict.</td></tr>
+    <tr><td><code>pnpm test</code></td><td>141 bài kiểm thử tự động: 108 ở API (gồm kiểm thử tích hợp với CSDL thật), 19 ở web, 14 ở gói dùng chung.</td></tr>
+    <tr><td><code>pnpm build</code></td><td>Đóng gói thử toàn bộ, bắt lỗi trước khi triển khai.</td></tr>
+    <tr><td><code>pnpm e2e</code></td><td>Kiểm thử đầu cuối bằng Playwright: mở trình duyệt thật và chạy các luồng chính như người dùng.</td></tr>
+  </table>
+  <h3>9.2. Triển khai</h3>
+  <ul>
+    <li>Một lệnh <code>docker compose up</code> dựng toàn bộ: Caddy, web, api, worker, postgres, uptime-kuma.</li>
+    <li>API tự chạy migration khi khởi động. PostgreSQL không mở cổng ra ngoài.</li>
+    <li>Script <code>deploy/cap-nhat.sh</code> cập nhật an toàn: sao lưu CSDL, build bản mới trong lúc bản cũ vẫn chạy, khởi động lại, kiểm tra migration, nạp ca mẫu mới, in trạng thái.</li>
+    <li>Sao lưu CSDL hằng ngày bằng <code>deploy/backup/backup.sh</code>, có hướng dẫn khôi phục.</li>
+  </ul>
+  <h3>9.3. Bản demo một lần bấm</h3>
+  <p>Người không chuyên IT chỉ cần cài Docker Desktop, giải nén gói và bấm đúp <code>CHAY-DEMO.bat</code>. Script tự kiểm tra, build, nạp dữ liệu mẫu và mở trình duyệt. Bản demo dùng adapter AI <b>simple</b> nên chạy được không cần Internet.</p>
+</section>
+
+<section class="chapter">
+  <h2>10. Gợi ý thuyết trình và câu hỏi thường gặp</h2>
+  <h3>10.1. Dàn ý 15 phút, chia cho 5 bạn</h3>
+  <table>
+    <tr><th style="width:8%">#</th><th style="width:30%">Phần</th><th style="width:12%">Thời lượng</th><th>Nội dung chính (chương tham khảo)</th></tr>
+    <tr><td>1</td><td>Bài toán và giải pháp</td><td>2 phút</td><td>SEELAB làm gì, cho ai; ba vai trò; hai loại hoạt động (chương 1).</td></tr>
+    <tr><td>2</td><td>Kiến trúc và công nghệ</td><td>3 phút</td><td>Sơ đồ năm khối, vì sao tách giao diện và nghiệp vụ, bảng công nghệ (chương 2–4).</td></tr>
+    <tr><td>3</td><td>Một lượt hội thoại và AI</td><td>4 phút</td><td>8 bước của một lượt; adapter AI; giữ AI đúng vai; kiểm chứng dẫn chứng (chương 5–6).</td></tr>
+    <tr><td>4</td><td>Phòng 3D</td><td>3 phút</td><td>Ảnh nền tính sẵn, nhân vật IK và động tác người thật, chế độ 2D dự phòng (chương 7). Nên chiếu demo.</td></tr>
+    <tr><td>5</td><td>Bảo mật, kiểm thử, triển khai</td><td>3 phút</td><td>Argon2id, cookie HttpOnly, phân quyền, quyền riêng tư; 141 bài kiểm thử; Docker một lệnh (chương 8–9).</td></tr>
+  </table>
+  <h3>10.2. Câu hỏi thầy cô có thể hỏi</h3>
+  <div class="qa"><div class="q">AI dùng mô hình gì? Có phải nhóm tự huấn luyện không?</div><div class="a">Nhóm web không huấn luyện mô hình. Hệ thống thiết kế để cắm được nhiều loại AI qua adapter: mô hình tương thích OpenAI (chọn bằng biến <code>AI_MODEL</code>, mặc định gpt-4o-mini), dịch vụ AI riêng của đầu mối AI theo hợp đồng, hoặc bản AI tối giản chạy local để demo. Phần nhóm làm là soạn prompt nhập vai từ hồ sơ ca, kiểm soát luồng, kiểm chứng kết quả và an toàn.</div></div>
+  <div class="qa"><div class="q">Làm sao AI không "nói lung tung", lộ hết thông tin ngay từ đầu?</div><div class="a">Prompt hệ thống ghi rõ nhân vật là ai, được tiết lộ gì ở giai đoạn nào, không chẩn đoán. Trạng thái nhân vật (<code>clientState</code>) được giữ qua từng lượt để AI biết đã tiết lộ tới đâu. Những quyết định cần nhất quán (đồng ý trao đổi riêng) do backend quyết.</div></div>
+  <div class="qa"><div class="q">AI chấm điểm có đáng tin không? Nếu AI bịa dẫn chứng thì sao?</div><div class="a">Mỗi nhận xét phải kèm trích dẫn từ đúng lượt hội thoại. Backend so khớp lại từng trích dẫn với transcript, trích dẫn không có thật bị loại; thiếu dữ liệu thì ghi "Chưa đủ dữ liệu". Báo cáo là công cụ hỗ trợ, giảng viên vẫn xem và nhận xét.</div></div>
+  <div class="qa"><div class="q">Nếu sinh viên nói về ý định tự hại thì hệ thống làm gì?</div><div class="a">Dịch vụ AI trả cờ nguy cơ. Web ghi sự kiện an toàn và hiện hướng dẫn an toàn. Các ca có nội dung tự hại chưa được xuất bản cho tới khi chốt quy trình an toàn.</div></div>
+  <div class="qa"><div class="q">Vì sao chữ của AI hiện dần, kỹ thuật gì?</div><div class="a">Dịch vụ AI trả từng phần câu (streaming). Backend đẩy ngay xuống trình duyệt qua Server-Sent Events (SSE), một kênh HTTP một chiều từ máy chủ đến trình duyệt.</div></div>
+  <div class="qa"><div class="q">3D chạy trên trình duyệt có nặng không? Máy yếu thì sao?</div><div class="a">Căn phòng đã được tính ánh sáng sẵn thành ảnh, trình duyệt chỉ vẽ nhân vật, nên nhẹ. Máy không hỗ trợ WebGL 2 tự chuyển sang chế độ 2D, hội thoại vẫn chạy bình thường.</div></div>
+  <div class="qa"><div class="q">Dữ liệu sinh viên có bị đưa ra ngoài không?</div><div class="a">Hệ thống chạy trên máy chủ nội bộ. Âm thanh không lưu, log không chứa nội dung hội thoại, không gửi tên sinh viên sang AI. Nếu đơn vị dùng AI chạy local thì không có dữ liệu nào ra khỏi trường.</div></div>
+  <div class="qa"><div class="q">Vì sao chọn NestJS và Next.js mà không làm một khối?</div><div class="a">Tách giao diện và nghiệp vụ giúp phân quyền tập trung một chỗ, dễ kiểm thử, và nhóm làm song song được. Hai bên dùng chung TypeScript và lược đồ Zod nên không lệch dữ liệu.</div></div>
+  <div class="qa"><div class="q">Nhân vật 3D và nội thất có vấn đề bản quyền không?</div><div class="a">Không. Toàn bộ từ nguồn mở: VALID và Rocketbox (MIT), MakeHuman và Poly Haven (CC0), font OFL. Danh sách và giấy phép từng thành phần ghi trong <code>COPYRIGHT.md</code>.</div></div>
+  <div class="qa"><div class="q">Làm sao biết hệ thống chạy đúng?</div><div class="a">141 bài kiểm thử tự động chạy mỗi lần thay đổi, cùng kiểm tra kiểu và quy tắc mã; kiểm thử đầu cuối mô phỏng người dùng thật bằng Playwright; Uptime Kuma theo dõi khi đã triển khai.</div></div>
+</section>
+
+<section class="chapter">
+  <h2>11. Bảng thuật ngữ</h2>
+  <table>
+    <tr><th style="width:26%">Thuật ngữ</th><th>Giải thích ngắn</th></tr>
+    <tr><td>Frontend / Backend</td><td>Phần chạy trên trình duyệt (giao diện) / phần chạy trên máy chủ (nghiệp vụ, dữ liệu).</td></tr>
+    <tr><td>API</td><td>Các "cửa" để giao diện gửi yêu cầu cho máy chủ, ví dụ <code>POST /api/sessions/:id/turns</code>.</td></tr>
+    <tr><td>Monorepo</td><td>Một kho mã chứa nhiều phần mềm con dùng chung mã.</td></tr>
+    <tr><td>Adapter</td><td>Lớp chuyển đổi để hệ thống nói chuyện với nhiều dịch vụ khác nhau qua cùng một giao diện.</td></tr>
+    <tr><td>Prompt hệ thống</td><td>Lời dặn đặt trước cuộc hội thoại để AI biết phải đóng vai gì, theo quy tắc nào.</td></tr>
+    <tr><td>Streaming, SSE</td><td>Gửi dữ liệu thành nhiều phần liên tục; SSE là cách máy chủ đẩy các phần đó xuống trình duyệt.</td></tr>
+    <tr><td>STT</td><td>Speech-to-Text, nhận dạng giọng nói thành chữ.</td></tr>
+    <tr><td>Token</td><td>Đơn vị chữ mà mô hình AI đọc và sinh ra, dùng để tính chi phí.</td></tr>
+    <tr><td>ORM, migration</td><td>Công cụ thao tác CSDL bằng mã có kiểu; migration là một bước thay đổi cấu trúc CSDL có đánh số phiên bản.</td></tr>
+    <tr><td>Hàng đợi, worker</td><td>Danh sách việc chờ xử lý và tiến trình chạy nền lấy việc ra làm.</td></tr>
+    <tr><td>Argon2id</td><td>Thuật toán băm mật khẩu, cố tình chậm và tốn bộ nhớ để chống dò mật khẩu.</td></tr>
+    <tr><td>Cookie HttpOnly</td><td>Cookie mà mã JavaScript trên trang không đọc được, chống đánh cắp phiên.</td></tr>
+    <tr><td>CSRF</td><td>Kiểu tấn công lừa trình duyệt gửi yêu cầu thay người dùng.</td></tr>
+    <tr><td>WebGL 2</td><td>Chuẩn đồ họa 3D chạy trong trình duyệt.</td></tr>
+    <tr><td>Path tracing, bake</td><td>Kỹ thuật mô phỏng đường đi của ánh sáng để ra ảnh chân thực; "bake" là tính sẵn trước rồi lưu lại.</td></tr>
+    <tr><td>IK (động học ngược)</td><td>Cho biết vị trí bàn tay, bàn chân cần đặt, máy tự tính góc các khớp.</td></tr>
+    <tr><td>Morph target</td><td>Các hình dạng khuôn mặt soạn sẵn, trộn với nhau để tạo biểu cảm.</td></tr>
+    <tr><td>Docker, Compose</td><td>Đóng gói phần mềm thành container chạy giống nhau ở mọi máy; Compose khởi động nhiều container cùng lúc.</td></tr>
+    <tr><td>Reverse proxy (Caddy)</td><td>Máy chủ đứng trước, nhận mọi yêu cầu và chuyển tới đúng dịch vụ bên trong, kèm HTTPS.</td></tr>
+  </table>
+</section>
+
+</body>
+</html>

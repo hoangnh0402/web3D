@@ -57,6 +57,15 @@ Tệp này chốt bộ công nghệ của sản phẩm Lab FourT: tên, phiên b
 
 Prototype tại [docs/design/UI/prototype](docs/design/UI/prototype) đã chạy thật với `three` 0.186, Fiber 9.8 và React 19.3.
 
+### Công cụ dựng tài sản 3D (chỉ chạy trên máy dựng, không đóng gói vào sản phẩm)
+
+| Công cụ | Phiên bản | Giấy phép | Vai trò |
+|---|---|---|---|
+| Blender | 5.2.6 LTS | GPL-3.0-or-later | Dựng nhân vật học sinh, phòng học và tính sẵn ánh sáng, xuất glTF |
+| MPFB (MakeHuman Plugin For Blender) | 2.0.18 | Mã: GPL-3.0-or-later. Tài sản đi kèm: CC0 | Tạo thân người theo tuổi, giới tính, vóc dáng cho học sinh tiểu học, THCS, THPT |
+
+Giấy phép GPL của Blender và MPFB chỉ ràng buộc chính phần mềm đó. Tệp glTF xuất ra từ thân người và tài sản CC0 của MakeHuman không chịu GPL, nên đưa được vào sản phẩm. Hai công cụ cài ngoài repo, không phải phụ thuộc của `package.json`.
+
 ## 4. Backend (`apps/api`, gồm API và worker)
 
 | Thư viện | Phiên bản | Giấy phép | Vai trò |
@@ -122,8 +131,16 @@ Lưu ý khi cài:
 |---|---|---|---|
 | Nhân vật Hà Linh | VALID: Validated Avatar Library for Inclusion and Diversity (UCF, Google), bản glTF của c-frame/valid-avatars-glb | MIT | Đã chỉnh màu da và môi (`tools/fetch-characters.py`) |
 | Nhân vật Tuấn Kiệt, Mai Phương | Microsoft Rocketbox Avatar Library | MIT | |
+| Động tác ngồi (thở, chờ, thư giãn, bồn chồn, suy nghĩ) | Microsoft Rocketbox Avatar Library, tệp `clips-f`, `clips-m` | MIT | Dùng chung cho mọi nhân vật: phần thân, cổ, đầu, vai được chuyển sang khung xương VALID và MakeHuman lúc chạy (`apps/web/src/features/room/motion.ts`) |
+| Phụ huynh, đồng nghiệp (Tình huống sư phạm) | VALID, bản glTF của c-frame/valid-avatars-glb: Asian_F_2_Casual, Asian_M_3_Casual, Asian_F_1_Busi, Asian_M_1_Busi | MIT | Đã chỉnh màu da và môi (`apps/web/tools/fetch-pedagogy-characters.py`) |
+| Học sinh tiểu học, THCS, THPT (Tình huống sư phạm) | Thân người MakeHuman qua MPFB, gói "MakeHuman system assets" (tóc, lông mày, mắt, da, quần áo, giày) | CC0 | Nhuộm lại thành đồng phục (giữ sắc độ nếp vải của ảnh quần áo gốc, áo sơ vin), khăn quàng đỏ tự dựng; nét mặt làm mềm bằng các target khuôn mặt cùng gói (mắt, má, cằm, đầu); ảnh da tô thêm má ửng hồng; ảnh mắt nhuộm lại màu nâu đen (`apps/web/tools/blender/build-students.py`) |
+| Biểu cảm khuôn mặt và khẩu hình của học sinh | Gói MakeHuman extra targets: faceunits01 (52 biểu cảm kiểu ARKit), visemes01 (khẩu hình kiểu Microsoft) | CC0-1.0 | Nạp qua MPFB lúc dựng nhân vật |
+| Dáng ngồi, bàn tay, ánh mắt và chất liệu da của nhân vật | Nhóm dự án tự viết (`apps/web/src/features/room/rig.ts`, `Avatar.tsx`), không dùng thêm thư viện hay tài sản ngoài | Theo giấy phép của dự án | Tay đặt chồng trong lòng hoặc để hờ trên đùi theo cảm xúc, ngón khép tự nhiên; mí mắt hạ nhẹ, chớp mắt và liếc mắt nhỏ; tán xạ dưới da giả lập bằng cách chèn vào shader chiếu sáng có sẵn của three.js |
 | Nội thất, vật liệu phòng tham vấn | Poly Haven | CC0 | Không bắt buộc ghi công, vẫn ghi để minh bạch |
+| Nội thất, vật liệu lớp học (Tình huống sư phạm) | Poly Haven: SchoolDesk_01, SchoolChair_01, ceiling_fan, mounted_fluorescent_lights, metal_office_desk, wall_clock, painted_wooden_cabinet, book_encyclopedia_set_01, binder_notebook, office_notepads, stationery_supplies, potted_plant_02, potted_plant_04, hanging_picture_frame_01, fire_alarm; vật liệu painted_plaster_wall, floor_tiles_06 | CC0 | Tải bằng `apps/web/tools/blender/fetch-classroom-assets.py`, chỉ dùng lúc dựng ảnh nền |
+| Chữ trên bảng, khẩu hiệu trong lớp học | Font Inter đi kèm Blender | SIL Open Font License 1.1 | Chỉ có trong ảnh nền đã dựng, không đóng gói tệp font |
 | Ảnh nền phòng, ảnh tĩnh, nền lá | Nhóm dự án tự dựng từ các nguồn trên | Theo giấy phép của dự án | |
+| Ảnh nền và đầu dò ánh sáng lớp học, góc lớp (`classroom-*`, `corner-*`) | Nhóm dự án dựng và tính ánh sáng bằng Blender Cycles (`apps/web/tools/blender/bake-classroom.py`) | Theo giấy phép của dự án | |
 | Font Be Vietnam Pro | Google Fonts, gói `@fontsource/be-vietnam-pro` | SIL Open Font License 1.1 | |
 
 Sản phẩm phân phối phải giữ thông báo bản quyền MIT của VALID và Rocketbox, kèm thông báo giấy phép OFL của font. Thông báo đầy đủ được gom vào trang "Giấy phép" của ứng dụng khi khởi tạo `apps/web`.

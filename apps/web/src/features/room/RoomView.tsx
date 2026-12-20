@@ -4,7 +4,13 @@ import dynamic from 'next/dynamic';
 import { Component, memo, useEffect, useState, type ReactNode } from 'react';
 import { isPedagogyAvatar, type AvatarKey, type Emotion, type TalkSetting } from '@lab-fourt/shared';
 import { classroomImage } from './classroom-art';
+import { placeOf } from './characters';
 import type { Activity } from './rig';
+import type { Variant } from './assets';
+
+// Chỉ khai báo kiểu từ assets.ts: tệp đó kéo theo three.js, phải để dành cho phần tải chậm
+const SEATED: readonly Variant[] = ['a', 'b', 'c', 'pam', 'paf', 'com', 'cof', 'k1m', 'k1f', 'k2m', 'k2f', 'k3m', 'k3f'];
+const isSeatedVariant = (k: string): k is Variant => (SEATED as readonly string[]).includes(k);
 
 /**
  * Ảnh tĩnh cho chế độ nhẹ 2D, thẻ ca và khi đang tải. Phòng tham vấn dùng ảnh dựng sẵn từ chính cảnh 3D;
@@ -19,7 +25,6 @@ export const roomImage = (variant: AvatarKey, emotion: Emotion = 'NEUTRAL', sett
 
 // Three.js chỉ chạy ở trình duyệt và nặng, nên chỉ tải khi trang thật sự cần phòng 3D
 const Scene = dynamic(() => import('./Scene'), { ssr: false });
-const ClassroomScene = dynamic(() => import('./ClassroomScene'), { ssr: false });
 
 export const RoomStill = ({
   variant,
@@ -117,25 +122,22 @@ export const RoomStage = memo(function RoomStage({
 }) {
   const still = <RoomStill variant={variant} emotion={emotion} label={label} setting={setting} seed={seed} />;
   if (view === '2D') return still;
-  if (isPedagogyAvatar(variant)) {
-    return (
-      <SceneBoundary fallback={still} onError={onLost}>
-        <ClassroomScene
-          avatar={variant}
-          seed={seed}
-          emotion={emotion}
-          activity={activity}
-          setting={setting}
-          poster={roomImage(variant, emotion, setting, seed)}
-          onLost={onLost}
-          onFps={onFps}
-        />
-      </SceneBoundary>
-    );
-  }
+  if (!isSeatedVariant(variant)) return still;
+  // Học sinh MPFB ngồi trong lớp học hoặc góc lớp dựng sẵn bằng Blender; phụ huynh, đồng nghiệp (VALID) ngồi ở phòng tiếp,
+  // dùng chung ảnh nền với phòng tham vấn
+  const where = isPedagogyAvatar(variant) ? placeOf(variant, setting) : null;
+  const place = where === 'classroom' || where === 'corner' ? where : 'counsel';
   return (
     <SceneBoundary fallback={still} onError={onLost}>
-      <Scene variant={variant as 'a' | 'b' | 'c'} emotion={emotion} activity={activity} poster={roomImage(variant, emotion)} onLost={onLost} onFps={onFps} />
+      <Scene
+        variant={variant}
+        place={place}
+        emotion={emotion}
+        activity={activity}
+        poster={roomImage(variant, emotion, setting, seed)}
+        onLost={onLost}
+        onFps={onFps}
+      />
     </SceneBoundary>
   );
 });

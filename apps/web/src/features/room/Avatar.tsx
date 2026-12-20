@@ -3,15 +3,37 @@
 import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Emotion } from '@lab-fourt/shared';
 import { loadCast, Variant } from './assets';
 import { Activity, Rig } from './rig';
-import { SEAT, SEAT_HIP } from './layout';
+import { Motion } from './motion';
+import type { RoomPlace } from './places';
 
 // Nhân vật: VALID (MIT) cho Hà Linh, Microsoft Rocketbox (MIT) cho hai thân chủ còn lại. Xem tools/ để dựng lại.
 
 // Tường ấm trong phòng hắt lên làm da ngả cam, nên bù một chút màu lạnh
 const SKIN_TINT = new THREE.Color(.95, .97, 1.08);
+
+// Tán xạ dưới da giả lập ("wrap lighting"): ánh sáng thấm qua da nên vùng chuyển từ sáng sang tối mềm và ửng đỏ,
+// thay vì cắt gắt như nhựa. Chèn vào hàm chiếu sáng trực tiếp của three.js, chỉ cộng thêm phần khuếch tán ở vùng bán tối.
+const SCATTER_LINE = 'float dotNL = saturate( dot( geometryNormal, directLight.direction ) );';
+const scatterChunk = (() => {
+  const chunk = THREE.ShaderChunk.lights_physical_pars_fragment;
+  const at = chunk.indexOf(SCATTER_LINE, chunk.indexOf('void RE_Direct_Physical'));
+  if (at < 0) return null;
+  const end = at + SCATTER_LINE.length;
+  return chunk.slice(0, end) + `
+	float skinWrap = saturate( ( dot( geometryNormal, directLight.direction ) + 0.5 ) / 1.5 );
+	reflectedLight.directDiffuse += max( skinWrap - dotNL, 0.0 ) * directLight.color * vec3( 0.95, 0.4, 0.28 ) * SKIN_SCATTER * BRDF_Lambert( material.diffuseColor );` + chunk.slice(end);
+})();
+const addScatter = (m: THREE.MeshStandardMaterial, strength: number) => {
+  if (!scatterChunk) return m;
+  m.defines = { ...m.defines, SKIN_SCATTER: strength.toFixed(2) };
+  m.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <lights_physical_pars_fragment>', scatterChunk); };
+  m.customProgramCacheKey = () => `skin-scatter-${strength}`;
+  return m;
+};
 
 // Da người hơi mờ: lớp sheen ấm giả tán xạ dưới da, giảm phản xạ trắng để da không giống nhựa
 const dressSkin = (mesh: THREE.Mesh) => {
@@ -27,10 +49,10 @@ const dressSkin = (mesh: THREE.Mesh) => {
       return s;
     }
     if (s.name !== 'head') { s.roughness = Math.max(s.roughness, .82); s.envMapIntensity = .8; s.color.copy(SKIN_TINT); return s; }
-    return new THREE.MeshPhysicalMaterial({
+    return addScatter(new THREE.MeshPhysicalMaterial({
       name: 'head', color: SKIN_TINT, map: s.map, normalMap: s.normalMap, normalScale: new THREE.Vector2(.7, .7), roughnessMap: s.roughnessMap, roughness: 1, metalness: 0,
       sheen: .3, sheenColor: new THREE.Color('#FFC4B0'), sheenColorMap: s.map, sheenRoughness: .62, specularIntensity: .5, envMapIntensity: 1,
-    });
+    }), .5);
   });
   mesh.material = Array.isArray(mesh.material) ? dressed : dressed[0];
 };
@@ -45,10 +67,42 @@ const dressValid = (mesh: THREE.Mesh) => {
     if (s.name !== 'Hair') s.color.setRGB(.96, .96, 1.03);
     // Mặt sau của da ở viền hàm bắt đèn thành vệt chấm sáng. Tóc là lớp vỏ mỏng nên vẫn cần vẽ cả mặt trong.
     s.side = s.name === 'Hair' ? THREE.DoubleSide : THREE.FrontSide;
+    // Da và quần áo chung một vật liệu nên tán xạ để nhẹ: đủ làm mềm khuôn mặt, quần áo tối màu gần như không đổi
+    if (s.name !== 'Hair') addScatter(s, .35);
   });
 };
 
-export const Avatar = ({ variant, emotion, activity, onReady, onFail }: { variant: Variant; emotion: Emotion; activity: Activity; onReady: () => void; onFail: () => void }) => {
+// Học sinh MPFB: da, quần áo hạ độ bóng; tóc, lông mày, lông mi đã cắt theo ngưỡng từ lúc xuất nên vẽ cả hai mặt
+const dressMpfb = (mesh: THREE.Mesh) => {
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  const dressed = mats.map(m => {
+    const s = m as THREE.MeshStandardMaterial;
+    if ((m as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) return m;
+    if (s.name === 'Human.body') {
+      // Da có lớp sheen ấm giả tán xạ dưới da như Hà Linh, bớt vẻ nhựa và bớt ngả cam
+      // Da trẻ mịn: bóng mờ rất nhẹ, không lì như đất sét cũng không bóng như nhựa
+      return addScatter(new THREE.MeshPhysicalMaterial({
+        name: s.name, color: new THREE.Color(.93, .95, 1.05), map: s.map, normalMap: s.normalMap, normalScale: new THREE.Vector2(.6, .6), roughness: .7, metalness: 0,
+        sheen: .3, sheenColor: new THREE.Color('#FFC9B8'), sheenColorMap: s.map, sheenRoughness: .55, specularIntensity: .4, envMapIntensity: .95,
+      }), .7);
+    }
+    if (s.name === 'Human.high-poly') {
+      // Mắt có lớp giác mạc bóng ướt: đốm sáng phản chiếu nhỏ làm ánh mắt có hồn, không còn nhìn trân trân
+      return new THREE.MeshPhysicalMaterial({
+        name: s.name, map: s.map, alphaMap: null, alphaTest: s.alphaTest, transparent: false, roughness: .5, metalness: 0,
+        clearcoat: .6, clearcoatRoughness: .06, envMapIntensity: .55, side: THREE.FrontSide,
+      });
+    }
+    const thin = s.alphaTest > 0;
+    s.roughness = thin ? .7 : Math.max(s.roughness, .62);
+    s.envMapIntensity = thin ? .5 : .85;
+    s.side = thin ? THREE.DoubleSide : THREE.FrontSide;
+    return s;
+  });
+  mesh.material = Array.isArray(mesh.material) ? dressed : dressed[0];
+};
+
+export const Avatar = ({ variant, place, emotion, activity, onReady, onFail }: { variant: Variant; place: RoomPlace; emotion: Emotion; activity: Activity; onReady: () => void; onFail: () => void }) => {
   const [cast, setCast] = useState<{ scene: THREE.Group; rig: Rig } | null>(null);
   const seat = useRef<THREE.Group>(null);
   const state = useRef({ emotion, activity });
@@ -57,30 +111,35 @@ export const Avatar = ({ variant, emotion, activity, onReady, onFail }: { varian
   useEffect(() => {
     let alive = true;
     let rig: Rig | null = null;
-    loadCast(variant).then(c => {
+    loadCast(variant).then(loaded => {
       if (!alive) return;
+      // Mô hình tải về được dùng chung trong bộ nhớ đệm. Mỗi lần dựng lấy một bản sao có khung xương riêng,
+      // để tư thế và chỗ ngồi của lần trước (phòng khác, bối cảnh khác) không dính sang lần này.
+      const c = { ...loaded, scene: cloneSkinned(loaded.scene) as THREE.Group };
       c.scene.traverse(o => {
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
         mesh.frustumCulled = false;
         if (c.kit === 'valid') dressValid(mesh);
+        else if (c.kit === 'mpfb') dressMpfb(mesh);
         else dressSkin(mesh);
       });
-      rig = new Rig(c.scene, c.clips, c.height, SEAT_HIP, c.kit);
+      const motion = c.motion ? new Motion(c.motion.skeleton, c.motion.clips) : undefined;
+      rig = new Rig(c.scene, c.clips, c.height, place.hip(c.height), c.kit, place.legs(c.height), motion);
       setCast({ scene: c.scene, rig });
       onReady();
     }).catch(onFail);
     return () => { alive = false; rig?.dispose(); };
-    // Chỉ tải lại mô hình khi đổi thân chủ. Callback của cha đổi mỗi lần render, đưa vào đây sẽ tải lại liên tục.
+    // Chỉ tải lại mô hình khi đổi thân chủ hoặc phòng. Callback của cha đổi mỗi lần render, đưa vào đây sẽ tải lại liên tục.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [variant]);
+  }, [variant, place]);
 
   useFrame(({ camera, clock }, dt) => {
     if (cast && seat.current) cast.rig.update(dt, clock.elapsedTime, state.current.emotion, state.current.activity, seat.current, camera.position);
   });
 
   return (
-    <group ref={seat} position={[SEAT.x, 0, SEAT.z]} rotation={[0, SEAT.yaw, 0]}>
+    <group ref={seat} position={[place.seat.x, 0, place.seat.z]} rotation={[0, place.seat.yaw, 0]}>
       {cast && <group position={cast.rig.offset} scale={cast.rig.scale}><primitive object={cast.scene} /></group>}
     </group>
   );

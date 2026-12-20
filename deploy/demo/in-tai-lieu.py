@@ -3,6 +3,7 @@
 Chạy ở gốc monorepo:  python deploy/demo/in-tai-lieu.py
 Nguồn:   docs/ban-giao/huong-dan.html (ảnh trong docs/ban-giao/anh, font trong docs/ban-giao/fonts)
 Kết quả: docs/ban-giao/Huong-dan-va-kich-ban-demo-SEELAB.pdf
+Tài liệu công nghệ: thêm tham số cong-nghe (nguồn cong-nghe.html, kết quả Tai-lieu-cong-nghe-SEELAB.pdf)
 Sau đó đóng gói lại: python deploy/demo/dong-goi.py
 """
 
@@ -16,6 +17,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / 'docs' / 'ban-giao' / 'huong-dan.html'
 OUT = ROOT / 'docs' / 'ban-giao' / 'Huong-dan-va-kich-ban-demo-SEELAB.pdf'
+# python deploy/demo/in-tai-lieu.py cong-nghe: in tài liệu công nghệ cho phần thuyết trình
+if 'cong-nghe' in sys.argv[1:]:
+    SRC = ROOT / 'docs' / 'ban-giao' / 'cong-nghe.html'
+    OUT = ROOT / 'docs' / 'ban-giao' / 'Tai-lieu-cong-nghe-SEELAB.pdf'
 
 
 def find_browser() -> str | None:

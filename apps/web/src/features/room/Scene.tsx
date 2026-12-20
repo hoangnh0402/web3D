@@ -6,22 +6,23 @@ import * as THREE from 'three';
 import type { Emotion } from '@lab-fourt/shared';
 import type { Variant } from './assets';
 import { Avatar } from './Avatar';
-import { CAM, LOOK, PLATE } from './layout';
+import { PLATE } from './layout';
+import { PLACES, type PlaceKey, type RoomPlace } from './places';
 import type { Activity } from './rig';
 import { FpsProbe, FrameLimiter } from './scene-utils';
 
 export type { Activity };
 
-// Khung hình cần chứa được bề ngang này ở khoảng cách của nhân vật
-const FRAME_WIDTH = 2;
-const DIST = new THREE.Vector3(...CAM).distanceTo(new THREE.Vector3(...LOOK));
 const MAX_YAW = .3, MAX_PITCH = .1;
 const rad = THREE.MathUtils.degToRad;
 
 // Hướng máy quay lúc dựng ảnh nền. Camera nhìn theo trục -z, nên dựng một camera tạm để lấy đúng hướng.
-const base = new THREE.PerspectiveCamera();
-base.position.set(...CAM);
-base.lookAt(...LOOK);
+const baseOf = (place: RoomPlace) => {
+  const base = new THREE.PerspectiveCamera();
+  base.position.set(...place.cam);
+  base.lookAt(...place.look);
+  return base;
+};
 
 // Góc lệch tối đa để khung nhìn luôn nằm gọn trong ảnh nền
 const limits = (fov: number, aspect: number) => {
@@ -29,18 +30,19 @@ const limits = (fov: number, aspect: number) => {
   return { yaw: Math.max(0, Math.min(MAX_YAW, rad(PLATE.hfov) / 2 - halfH - .04)), pitch: Math.max(0, Math.min(MAX_PITCH, rad(PLATE.vfov) / 2 - half - .04)) };
 };
 
-const CameraRig = ({ yawRef, pitchRef, range }: { yawRef: React.RefObject<number>; pitchRef: React.RefObject<number>; range: React.RefObject<{ yaw: number; pitch: number }> }) => {
+const CameraRig = ({ place, base, yawRef, pitchRef, range }: { place: RoomPlace; base: THREE.Camera; yawRef: React.RefObject<number>; pitchRef: React.RefObject<number>; range: React.RefObject<{ yaw: number; pitch: number }> }) => {
   const { camera, size } = useThree();
   const cur = useRef({ y: 0, p: 0 });
   const aspect = size.width / size.height;
   useEffect(() => {
     const cam = camera as THREE.PerspectiveCamera;
-    const fit = 2 * THREE.MathUtils.radToDeg(Math.atan(FRAME_WIDTH / 2 / DIST / aspect));
+    const dist = new THREE.Vector3(...place.cam).distanceTo(new THREE.Vector3(...place.look));
+    const fit = 2 * THREE.MathUtils.radToDeg(Math.atan(place.frameWidth / 2 / dist / aspect));
     cam.fov = Math.min(Math.max(30, fit), 58);
-    cam.position.set(...CAM);
+    cam.position.set(...place.cam);
     cam.updateProjectionMatrix();
     range.current = limits(cam.fov, aspect);
-  }, [camera, aspect, range]);
+  }, [camera, aspect, range, place]);
   const turn = useMemo(() => ({ euler: new THREE.Euler(0, 0, 0, 'YXZ'), quat: new THREE.Quaternion() }), []);
   useFrame((_, dt) => {
     const k = 1 - Math.exp(-dt * 6), r = range.current;
@@ -56,9 +58,7 @@ const CameraRig = ({ yawRef, pitchRef, range }: { yawRef: React.RefObject<number
 // Ảnh căn phòng dựng sẵn bằng path tracing, đặt đúng mặt phẳng ảnh của máy quay lúc dựng.
 // Máy chỉ xoay tại chỗ nên phối cảnh giữ đúng ở mọi góc nhìn.
 const PLATE_DIST = 14;
-const plate = '/3d/room-plate.webp';
-const probe = '/3d/room-probe.bin';
-const Backplate = ({ onReady }: { onReady: () => void }) => {
+const Backplate = ({ plate, base, onReady }: { plate: string; base: THREE.Camera; onReady: () => void }) => {
   const { gl } = useThree();
   const [map, setMap] = useState<THREE.Texture | null>(null);
   useEffect(() => {
@@ -71,9 +71,9 @@ const Backplate = ({ onReady }: { onReady: () => void }) => {
       onReady();
     });
     return () => { alive = false; };
-    // Ảnh nền chỉ tải một lần cho mỗi renderer, không phụ thuộc callback của cha
+    // Ảnh nền chỉ tải một lần cho mỗi renderer và phòng, không phụ thuộc callback của cha
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gl]);
+  }, [gl, plate]);
   const w = 2 * PLATE_DIST * Math.tan(rad(PLATE.hfov) / 2), h = 2 * PLATE_DIST * Math.tan(rad(PLATE.vfov) / 2);
   const position = new THREE.Vector3(0, 0, -PLATE_DIST).applyQuaternion(base.quaternion).add(base.position);
   if (!map) return null;
@@ -82,9 +82,7 @@ const Backplate = ({ onReady }: { onReady: () => void }) => {
 
 // Ánh sáng thật đo tại chỗ ngồi của nhân vật, cùng lần dựng với ảnh nền, nên nhân vật hòa vào căn phòng.
 const PROBE = { w: 256, h: 128 };
-// Cùng cân bằng trắng với ảnh nền trong tools/grade-plate.py
-const WHITE = [1.02, .95, 1.06];
-const Environment = () => {
+const Environment = ({ probe, white, intensity }: { probe: string; white: readonly number[]; intensity: number }) => {
   const { gl, scene } = useThree();
   useEffect(() => {
     let alive = true;
@@ -93,7 +91,7 @@ const Environment = () => {
       if (!alive) return;
       const src = new Uint16Array(buf), data = new Float32Array(PROBE.w * PROBE.h * 4);
       for (let i = 0; i < PROBE.w * PROBE.h; i++) {
-        for (let c = 0; c < 3; c++) { const v = src[i * 3 + c] / 65535; data[i * 4 + c] = v * v * 64 * WHITE[c]; }
+        for (let c = 0; c < 3; c++) { const v = src[i * 3 + c] / 65535; data[i * 4 + c] = v * v * 64 * white[c]; }
         data[i * 4 + 3] = 1;
       }
       const hdr = new THREE.DataTexture(data, PROBE.w, PROBE.h, THREE.RGBAFormat, THREE.FloatType);
@@ -103,20 +101,24 @@ const Environment = () => {
       const pmrem = new THREE.PMREMGenerator(gl);
       env = pmrem.fromEquirectangular(hdr).texture;
       scene.environment = env;
-      scene.environmentIntensity = 1.5;
+      scene.environmentIntensity = intensity;
       hdr.dispose();
       pmrem.dispose();
     });
     return () => { alive = false; env?.dispose(); scene.environment = null; };
-  }, [gl, scene]);
+  }, [gl, scene, probe, white, intensity]);
   return null;
 };
 
 export interface SceneProps {
   variant: Variant; emotion: Emotion; activity: Activity; poster?: string; play?: boolean; onLost?: () => void; onFps?: (fps: number) => void;
+  /** Phòng dựng sẵn để đặt nhân vật vào; mặc định là phòng tham vấn */
+  place?: PlaceKey;
 }
 
-export default function Scene({ variant, emotion, activity, poster, onLost, onFps }: SceneProps) {
+export default function Scene({ variant, emotion, activity, poster, onLost, onFps, place: placeKey = 'counsel' }: SceneProps) {
+  const place = PLACES[placeKey];
+  const base = useMemo(() => baseOf(place), [place]);
   const yaw = useRef(0), pitch = useRef(0), range = useRef({ yaw: MAX_YAW, pitch: MAX_PITCH });
   const drag = useRef<{ x: number; y: number; yaw: number; pitch: number } | null>(null);
   // Đang kéo chuột, chạm hoặc vừa bấm phím mũi tên: vẽ đủ tốc độ cho tới khi máy quay dừng hẳn
@@ -139,7 +141,7 @@ export default function Scene({ variant, emotion, activity, poster, onLost, onFp
   return (
     <div
       className="scene-wrap" style={{ width: '100%', height: '100%' }} tabIndex={0} role="application" data-ready={ready || undefined}
-      aria-label="Phòng tham vấn 3D. Dùng phím mũi tên hoặc kéo chuột để xoay góc nhìn."
+      aria-label={place.label}
       onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, yaw: yaw.current, pitch: pitch.current }; nudge(); }}
       onPointerMove={e => {
         if (!drag.current) return;
@@ -158,7 +160,7 @@ export default function Scene({ variant, emotion, activity, poster, onLost, onFp
     >
       <Canvas
         // Màn hình mật độ cao ở 2x phải tô gấp 4 lần số điểm ảnh. 1.5x vẫn nét với ảnh nền và nhân vật này.
-        dpr={small ? [1, 1.25] : [1, 1.5]} camera={{ position: CAM, fov: 32, near: .1, far: 30 }}
+        dpr={small ? [1, 1.25] : [1, 1.5]} camera={{ position: place.cam, fov: 32, near: .1, far: 30 }}
         frameloop="demand"
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
@@ -168,20 +170,20 @@ export default function Scene({ variant, emotion, activity, poster, onLost, onFp
         }}
       >
         <color attach="background" args={['#B5AD9E']} />
-        <Backplate onReady={() => setLoaded(l => ({ ...l, room: true }))} />
-        <Environment />
+        <Backplate plate={place.plate} base={base} onReady={() => setLoaded(l => ({ ...l, room: true }))} />
+        <Environment probe={place.probe} white={place.white} intensity={place.envIntensity} />
         {/* Ánh sáng từ cửa sổ bên trái làm rõ khối khuôn mặt. Bóng của người đã nằm sẵn trong ảnh nền. */}
         <directionalLight position={[-3.2, 2.1, 1]} intensity={1.1} color="#FFF8F0" />
         {/* Đèn phụ từ phía người tham vấn làm sáng mặt, đèn viền phía sau tách tóc và vai khỏi bức tường tối màu.
             Ảnh nền đã tính sẵn ánh sáng nên các đèn này chỉ tác động lên nhân vật. */}
         <directionalLight position={[-.6, 1.5, 3]} intensity={.45} color="#FFF4EA" />
         <directionalLight position={[2, 2.6, -3]} intensity={.9} color="#E8F0FF" />
-        <Avatar variant={variant} emotion={emotion} activity={activity} onReady={() => setLoaded(l => ({ ...l, cast: true }))} onFail={() => onLost?.()} />
-        <CameraRig yawRef={yaw} pitchRef={pitch} range={range} />
+        <Avatar variant={variant} place={place} emotion={emotion} activity={activity} onReady={() => setLoaded(l => ({ ...l, cast: true }))} onFail={() => onLost?.()} />
+        <CameraRig place={place} base={base} yawRef={yaw} pitchRef={pitch} range={range} />
         <FpsProbe onFps={onFps} />
         <FrameLimiter interacting={interacting} />
       </Canvas>
-      {!ready && <div className="scene-loading" style={poster ? { backgroundImage: `url(${poster})` } : undefined}><span className="glass">Đang chuẩn bị phòng tham vấn</span></div>}
+      {!ready && <div className="scene-loading" style={poster ? { backgroundImage: `url(${poster})` } : undefined}><span className="glass">{place.loading}</span></div>}
     </div>
   );
 }

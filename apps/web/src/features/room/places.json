@@ -1,0 +1,20 @@
+{
+  "classroom": {
+    "plate": "/3d/classroom-plate.webp",
+    "probe": "/3d/classroom-probe.bin",
+    "cam": [1.2, 1.3, 1.9],
+    "look": [0.98, 0.74, -0.35],
+    "seat": { "x": 0.98, "z": -0.35, "yaw": 0.097 },
+    "chairScale": 0.82,
+    "frameWidth": 1.6
+  },
+  "corner": {
+    "plate": "/3d/corner-plate.webp",
+    "probe": "/3d/corner-probe.bin",
+    "cam": [-1.35, 1.18, -2.35],
+    "look": [-3.0, 0.74, -4.1],
+    "seat": { "x": -3.0, "z": -4.1, "yaw": 0.756 },
+    "chairScale": 0.82,
+    "frameWidth": 1.6
+  }
+}
