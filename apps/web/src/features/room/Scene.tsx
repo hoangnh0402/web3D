@@ -111,12 +111,12 @@ const Environment = ({ probe, white, intensity }: { probe: string; white: readon
 };
 
 export interface SceneProps {
-  variant: Variant; emotion: Emotion; activity: Activity; poster?: string; play?: boolean; onLost?: () => void; onFps?: (fps: number) => void;
+  variant: Variant; emotion: Emotion; activity: Activity; speechLevelRef?: React.RefObject<number | null>; poster?: string; play?: boolean; onLost?: () => void; onFps?: (fps: number) => void;
   /** Phòng dựng sẵn để đặt nhân vật vào; mặc định là phòng tham vấn */
   place?: PlaceKey;
 }
 
-export default function Scene({ variant, emotion, activity, poster, onLost, onFps, place: placeKey = 'counsel' }: SceneProps) {
+export default function Scene({ variant, emotion, activity, speechLevelRef, poster, onLost, onFps, place: placeKey = 'counsel' }: SceneProps) {
   const place = PLACES[placeKey];
   const base = useMemo(() => baseOf(place), [place]);
   const yaw = useRef(0), pitch = useRef(0), range = useRef({ yaw: MAX_YAW, pitch: MAX_PITCH });
@@ -178,7 +178,7 @@ export default function Scene({ variant, emotion, activity, poster, onLost, onFp
             Ảnh nền đã tính sẵn ánh sáng nên các đèn này chỉ tác động lên nhân vật. */}
         <directionalLight position={[-.6, 1.5, 3]} intensity={.45} color="#FFF4EA" />
         <directionalLight position={[2, 2.6, -3]} intensity={.9} color="#E8F0FF" />
-        <Avatar variant={variant} place={place} emotion={emotion} activity={activity} onReady={() => setLoaded(l => ({ ...l, cast: true }))} onFail={() => onLost?.()} />
+        <Avatar variant={variant} place={place} emotion={emotion} activity={activity} speechLevelRef={speechLevelRef} onReady={() => setLoaded(l => ({ ...l, cast: true }))} onFail={() => onLost?.()} />
         <CameraRig place={place} base={base} yawRef={yaw} pitchRef={pitch} range={range} />
         <FpsProbe onFps={onFps} />
         <FrameLimiter interacting={interacting} />

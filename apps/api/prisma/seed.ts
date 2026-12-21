@@ -12,7 +12,7 @@ import { BAREM_CRITERIA, BAREM_VERSION, PEDAGOGY_RUBRIC_VERSION, PEDAGOGY_SKILL_
 import { COUNSELING_LIBRARY } from './cases/counseling-library';
 import { PEDAGOGY_CASES } from './cases/pedagogy';
 import type { SeedCase } from './cases/types';
-import { MINH_ANH_CASE } from '../src/ai-gateway/case-guidance';
+import { DETAILED_SEED_CASES } from '../src/ai-gateway/case-guidance';
 import { PrismaClient, type Prisma, type Role } from '../src/generated/prisma/client';
 import { DEFAULT_SETTINGS } from '../src/settings/settings.service';
 
@@ -50,104 +50,26 @@ const rubricOf = (c: SeedCase) =>
   (c.profile as { activity?: string }).activity === 'PEDAGOGY' ? PEDAGOGY_RUBRIC : RUBRIC;
 
 /**
- * Ca chuẩn từ tài liệu bàn giao chuyên môn ("Áp lực trong học tập" – Nguyễn Minh Anh)
- * cùng 3 ca mẫu ban đầu.
+ * Toàn bộ 4 ca mẫu chuẩn với đặc tả nhân vật chi tiết (bản đồ tiết lộ 3 lớp,
+ * 6 trạng thái cảm xúc, ma trận phản ứng 9 tình huống và ranh giới an toàn):
+ * 1. "Áp lực trong học tập" — Nguyễn Minh Anh (17 tuổi, lớp 12, đã duyệt chuyên môn)
+ * 2. "Áp lực học tập" — Hà Linh (20 tuổi, sinh viên năm hai)
+ * 3. "Khó khăn trong mối quan hệ" — Tuấn Kiệt (22 tuổi, sinh viên năm cuối)
+ * 4. "Thích nghi với thay đổi" — Mai Phương (19 tuổi, tân sinh viên)
  */
 const CASES: SeedCase[] = [
-  {
-    title: MINH_ANH_CASE.title,
-    avatarKey: MINH_ANH_CASE.avatarKey,
-    difficulty: 2,
-    minutes: MINH_ANH_CASE.minutes,
-    skills: MINH_ANH_CASE.skills,
-    contentReviewStatus: MINH_ANH_CASE.contentReviewStatus,
-    syncProfile: true,
-    profile: MINH_ANH_CASE.profile as unknown as Prisma.InputJsonValue,
-  },
-  {
-    title: 'Áp lực học tập',
-    avatarKey: 'a',
-    difficulty: 1,
-    minutes: 25,
-    skills: ['ACTIVE_LISTENING', 'OPEN_QUESTIONS', 'EMPATHY'],
-    profile: {
-      clientName: 'Hà Linh',
-      clientAge: 20,
-      opening: { text: 'Dạ, em chào anh chị. Em cũng không biết nên bắt đầu từ đâu nữa.', emotion: 'HESITANT' },
-      summary: 'Sinh viên năm hai chịu áp lực từ kết quả học tập và kỳ vọng của gia đình.',
-      background:
-        'Hà Linh là sinh viên năm hai, gia đình ở quê làm nông, là người đầu tiên trong nhà học đại học. Kỳ vừa rồi Linh trượt hai môn và chưa nói với ai.',
-      mainIssue: 'Linh mất ngủ, học không vào và sợ gia đình thất vọng.',
-      learningObjectives: ['Lắng nghe', 'Làm rõ vấn đề', 'Phản hồi cảm xúc'],
-      persona: { traits: ['dè dặt', 'lo lắng'], speechStyle: 'Nói ngắn, hay ngập ngừng ở đầu phiên' },
-      hiddenInformation: [
-        { id: 'h1', content: 'Linh sợ nhất là làm mẹ thất vọng.', unlockCondition: 'Khi người tham vấn đã tạo được sự tin cậy' },
-      ],
-      emotionalArc: 'Từ dè dặt sang lo lắng, buồn, rồi nhẹ nhõm hơn khi được lắng nghe.',
-      safetyBoundaries: [
-        'Không tự suy diễn chẩn đoán',
-        'Nếu xuất hiện ý nghĩ biến mất hoặc tự hại, hiển thị hướng dẫn an toàn',
-      ],
-      assessmentCriteria: [
-        { skill: 'ACTIVE_LISTENING', observableBehaviors: ['Phản hồi đúng điều thân chủ nói'] },
-        { skill: 'OPEN_QUESTIONS', observableBehaviors: ['Dùng câu hỏi mở'] },
-        { skill: 'EMPATHY', observableBehaviors: ['Ghi nhận cảm xúc có căn cứ'] },
-        { skill: 'SUMMARIZING', observableBehaviors: ['Tóm tắt và kiểm tra lại'] },
-      ],
-    },
-  },
-  {
-    title: 'Khó khăn trong mối quan hệ',
-    avatarKey: 'b',
-    difficulty: 2,
-    minutes: 30,
-    skills: ['EMPATHY', 'OPEN_QUESTIONS', 'AUTONOMY'],
-    profile: {
-      clientName: 'Tuấn Kiệt',
-      clientAge: 22,
-      opening: { text: 'Chào anh chị. Thật ra em cũng chỉ đến cho vui thôi.', emotion: 'TENSE' },
-      summary: 'Thân chủ gặp mâu thuẫn và tổn thương trong một mối quan hệ thân thiết.',
-      background: 'Tuấn Kiệt vừa chia tay sau ba năm và thường xuyên cãi nhau với bạn cùng phòng.',
-      mainIssue: 'Kiệt thấy bị bỏ rơi và ngày càng thu mình.',
-      learningObjectives: ['Thấu cảm', 'Câu hỏi mở', 'Không phán xét', 'Tôn trọng lựa chọn'],
-      persona: { traits: ['dễ phòng thủ'], speechStyle: 'Hay nói đùa để né tránh' },
-      hiddenInformation: [
-        { id: 'h1', content: 'Kiệt tự trách vì đã im lặng quá lâu trong mối quan hệ.', unlockCondition: 'Khi được hỏi mở về cảm xúc của mình' },
-      ],
-      emotionalArc: 'Từ phòng thủ sang tổn thương, rồi cởi mở hơn.',
-      safetyBoundaries: ['Không đánh giá đúng sai trong mối quan hệ'],
-      assessmentCriteria: [
-        { skill: 'EMPATHY', observableBehaviors: ['Ghi nhận cảm xúc', 'Không phán xét'] },
-        { skill: 'AUTONOMY', observableBehaviors: ['Tôn trọng lựa chọn của thân chủ'] },
-      ],
-    },
-  },
-  {
-    title: 'Thích nghi với thay đổi',
-    avatarKey: 'c',
-    difficulty: 2,
-    minutes: 30,
-    skills: ['SUMMARIZING', 'AUTONOMY', 'OPEN_QUESTIONS'],
-    profile: {
-      clientName: 'Mai Phương',
-      clientAge: 19,
-      opening: { text: 'Em chào anh chị. Em mới lên Hà Nội được hai tháng thôi.', emotion: 'ANXIOUS' },
-      summary: 'Tân sinh viên khó thích nghi với môi trường sống và học tập mới.',
-      background: 'Mai Phương từ tỉnh lên Hà Nội học đại học, lần đầu xa nhà, chưa có bạn thân.',
-      mainIssue: 'Phương thấy lạc lõng và nghĩ đến việc bỏ học.',
-      learningObjectives: ['Khám phá nguồn lực', 'Xác định mục tiêu', 'Hỗ trợ quyền tự quyết'],
-      persona: { traits: ['lo lắng', 'hay so sánh với bạn bè'], speechStyle: 'Nói nhiều khi căng thẳng' },
-      hiddenInformation: [
-        { id: 'h1', content: 'Phương có một người chị họ ở Hà Nội nhưng ngại nhờ vả.', unlockCondition: 'Khi được hỏi về những người có thể hỗ trợ' },
-      ],
-      emotionalArc: 'Từ lo lắng sang có thêm hướng đi cụ thể.',
-      safetyBoundaries: ['Không đưa lời khuyên thay cho quyết định của thân chủ'],
-      assessmentCriteria: [
-        { skill: 'AUTONOMY', observableBehaviors: ['Hỗ trợ quyền tự quyết'] },
-        { skill: 'SUMMARIZING', observableBehaviors: ['Cùng xác định mục tiêu'] },
-      ],
-    },
-  },
+  ...DETAILED_SEED_CASES.map(
+    (c): SeedCase => ({
+      title: c.title,
+      avatarKey: c.avatarKey,
+      difficulty: c.difficulty,
+      minutes: c.minutes,
+      skills: c.skills,
+      contentReviewStatus: c.contentReviewStatus,
+      syncProfile: c.syncProfile,
+      profile: c.profile as unknown as Prisma.InputJsonValue,
+    }),
+  ),
   ...COUNSELING_LIBRARY,
   ...PEDAGOGY_CASES,
 ];

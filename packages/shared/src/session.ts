@@ -114,6 +114,10 @@ export interface SessionDetail {
   aiBusy: boolean;
   /** Lượt cuối của sinh viên chưa có phản hồi và không còn đang xử lý: cần Thử lại */
   awaitingRetry: boolean;
+  /** Máy chủ có bật đọc giọng nói đầu ra (Soniox / Gemini / Google Chirp 3 HD / mock) hay không */
+  ttsEnabled?: boolean;
+  /** Máy chủ có bật nhận diện giọng nói realtime qua Soniox WebSocket hay không */
+  realtimeSttEnabled?: boolean;
   case: Pick<
     CaseDetail,
     'id' | 'title' | 'activity' | 'clientName' | 'counterpartRole' | 'grade' | 'avatarKey' | 'maxDurationMin' | 'pedagogy'

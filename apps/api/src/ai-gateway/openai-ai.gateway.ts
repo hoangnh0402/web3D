@@ -40,12 +40,20 @@ export class OpenAiAiGateway implements AiGateway {
   private readonly base: string;
   private readonly key: string;
   private readonly model: string;
+  private readonly sttBase: string;
+  private readonly sttKey: string;
+  private readonly sttModel: string;
+  private readonly sttLanguage: string;
 
   constructor(@Inject(ENV) env: Env, private readonly local: SimpleAiGateway) {
     this.base = (env.AI_BASE_URL ?? 'https://api.openai.com/v1').replace(/\/+$/, '');
     this.key = env.AI_API_KEY ?? '';
     this.model = env.AI_MODEL;
     if (!this.key) throw new Error('AI_PROVIDER=http với AI_PROTOCOL=openai cần AI_API_KEY');
+    this.sttBase = (env.STT_BASE_URL ?? this.base).replace(/\/+$/, '');
+    this.sttKey = env.STT_API_KEY ?? this.key;
+    this.sttModel = env.STT_MODEL ?? (this.sttBase.includes('groq.com') ? 'whisper-large-v3-turbo' : 'whisper-1');
+    this.sttLanguage = env.STT_LANGUAGE;
   }
 
   async clientTurn(req: ClientTurnRequest, onDelta?: (text: string) => void, signal?: AbortSignal): Promise<ClientTurnDone> {
@@ -168,15 +176,45 @@ export class OpenAiAiGateway implements AiGateway {
   }
 
   async transcribe(req: SttRequest, signal?: AbortSignal): Promise<SttResult> {
+    const ext = req.mimeType.includes('mp4') || req.mimeType.includes('m4a')
+      ? 'm4a'
+      : req.mimeType.includes('ogg')
+        ? 'ogg'
+        : req.mimeType.includes('wav')
+          ? 'wav'
+          : req.mimeType.includes('mpeg')
+            ? 'mp3'
+            : 'webm';
     const form = new FormData();
-    form.append('file', new Blob([new Uint8Array(req.audio)], { type: req.mimeType }), 'audio.webm');
-    form.append('model', 'whisper-1');
-    form.append('language', 'vi');
-    const res = await this.call('/audio/transcriptions', { method: 'POST', headers: { Accept: 'application/json' }, body: form, signal }, signal);
-    const json = (await res.json()) as { text?: unknown };
+    form.append('file', new Blob([new Uint8Array(req.audio)], { type: req.mimeType }), `audio.${ext}`);
+    form.append('model', this.sttModel);
+    form.append('language', this.sttLanguage);
+    form.append('response_format', 'verbose_json');
+    form.append('temperature', '0');
+    const res = await this.callEndpoint(
+      this.sttBase,
+      this.sttKey,
+      '/audio/transcriptions',
+      { method: 'POST', headers: { Accept: 'application/json' }, body: form, signal },
+      signal,
+    );
+    const json = asRecord(await res.json());
     const text = textOf(json.text);
-    if (!text) throw new AiServiceError('OpenAI trả về transcript rỗng', res.status, true);
-    return { text, usage: { model: 'whisper-1' } };
+    if (!text) throw new AiServiceError('Dịch vụ STT trả về transcript rỗng', res.status, true);
+    const durationSeconds = typeof json.duration === 'number' && Number.isFinite(json.duration) ? json.duration : undefined;
+    const segments = Array.isArray(json.segments) ? json.segments : [];
+    const logProbs = segments
+      .map((s) => asRecord(s).avg_logprob)
+      .filter((v): v is number => typeof v === 'number' && Number.isFinite(v));
+    const confidence = logProbs.length
+      ? Math.max(0, Math.min(1, Number(Math.exp(logProbs.reduce((a, b) => a + b, 0) / logProbs.length).toFixed(3))))
+      : undefined;
+    return {
+      text,
+      ...(confidence !== undefined ? { confidence } : {}),
+      ...(durationSeconds !== undefined ? { durationSeconds } : {}),
+      usage: { model: this.sttModel },
+    };
   }
 
   async health(): Promise<AiHealth> {
@@ -191,24 +229,36 @@ export class OpenAiAiGateway implements AiGateway {
     }
   }
 
-  sttHealth(): Promise<AiHealth> {
-    return this.health();
+  async sttHealth(): Promise<AiHealth> {
+    if (this.sttBase === this.base && this.sttKey === this.key) return this.health();
+    try {
+      const timeout = AbortSignal.timeout(5_000);
+      const res = await this.callEndpoint(this.sttBase, this.sttKey, '/models', { method: 'GET', signal: timeout }, timeout);
+      if (!res.ok) return { status: 'error' };
+      return { status: 'ok', version: 'openai-compatible-stt', model: this.sttModel };
+    } catch {
+      return { status: 'error' };
+    }
   }
 
-  private async call(path: string, init: RequestInit, signal?: AbortSignal): Promise<Response> {
+  private call(path: string, init: RequestInit, signal?: AbortSignal): Promise<Response> {
+    return this.callEndpoint(this.base, this.key, path, init, signal);
+  }
+
+  private async callEndpoint(base: string, key: string, path: string, init: RequestInit, signal?: AbortSignal): Promise<Response> {
     if (waitSignal(signal)) throw new Error('aborted');
     let res: Response;
     try {
-      res = await fetch(`${this.base}${path}`, { ...init, headers: { ...init.headers, Authorization: `Bearer ${this.key}` } });
+      res = await fetch(`${base}${path}`, { ...init, headers: { ...init.headers, Authorization: `Bearer ${key}` } });
     } catch (err) {
       if (signal?.aborted) throw err;
-      throw new AiServiceError(`Không kết nối được OpenAI ${path}`, null, true);
+      throw new AiServiceError(`Không kết nối được dịch vụ tại ${path}`, null, true);
     }
     if (res.ok) return res;
     await res.body?.cancel().catch(() => undefined);
     const retryable = res.status === 408 || res.status === 429 || res.status >= 500;
-    if (res.status === 401 || res.status === 403) this.logger.error({ path, status: res.status }, 'Proxy AI từ chối API key');
-    throw new AiServiceError(`Proxy AI trả lỗi (${res.status})`, res.status, retryable);
+    if (res.status === 401 || res.status === 403) this.logger.error({ path, status: res.status }, 'Dịch vụ AI/STT từ chối API key');
+    throw new AiServiceError(`Dịch vụ AI/STT trả lỗi (${res.status})`, res.status, retryable);
   }
 
   private async readStream(res: Response, onDelta?: (text: string) => void, signal?: AbortSignal) {

@@ -12,7 +12,7 @@ import type {
   StartSessionInput,
   TurnInput,
 } from '@lab-fourt/shared';
-import { api } from './api';
+import { api, ApiRequestError } from './api';
 
 export const useCases = () => useQuery({ queryKey: ['cases'], queryFn: () => api<CaseSummary[]>('/cases') });
 
@@ -51,6 +51,43 @@ export const transcribe = (id: string, audio: Blob) => {
   const ext = audio.type.includes('mp4') ? 'mp4' : audio.type.includes('ogg') ? 'ogg' : 'webm';
   form.append('audio', audio, `loi-noi.${ext}`);
   return api<{ text: string; confidence: number | null }>(`/sessions/${id}/speech`, { method: 'POST', body: form });
+};
+
+export interface RealtimeSpeechToken {
+  apiKey: string;
+  wsUrl: string;
+  model: string;
+  language: string;
+  expiresAt: string;
+}
+
+/** Lấy khóa tạm thời ngắn hạn để trình duyệt kết nối trực tiếp Soniox Realtime WebSocket STT */
+export const createRealtimeSpeechToken = (id: string) =>
+  api<RealtimeSpeechToken>(`/sessions/${id}/realtime-speech/token`, { method: 'POST' });
+
+/** Ghi nhận thời lượng âm thanh STT realtime lên máy chủ để thống kê chi phí */
+export const reportRealtimeSpeechUsage = (id: string, durationSeconds: number, model: string) =>
+  api<void>(`/sessions/${id}/realtime-speech/usage`, { method: 'POST', body: { durationSeconds, model } }).catch(() => undefined);
+
+/** Lấy tệp âm thanh giọng nói nhân vật (Google Chirp 3 HD) cho một lượt trả lời cụ thể */
+export const synthesizeMessage = async (id: string, seq: number, signal?: AbortSignal): Promise<Blob> => {
+  let res: Response;
+  try {
+    res = await fetch(`/api/sessions/${id}/messages/${seq}/speech`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'X-Requested-With': 'lab-fourt' },
+      signal,
+    });
+  } catch (err) {
+    if (signal?.aborted) throw err;
+    throw new ApiRequestError(0, 'Không kết nối được máy chủ để tạo giọng nói.');
+  }
+  if (!res.ok) {
+    const data = (await res.json().catch(() => null)) as { message?: string } | null;
+    throw new ApiRequestError(res.status, data?.message ?? 'Chưa tạo được giọng nói lúc này. Nội dung vẫn hiển thị trên màn hình.');
+  }
+  return res.blob();
 };
 
 /** Người học tạo lại báo cáo bị lỗi của phiên mình (mục 8.2) */

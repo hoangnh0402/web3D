@@ -336,6 +336,7 @@ table.t .act { text-align: right; white-space: nowrap; }
 
 .talk { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; background: var(--card-solid); min-height: 0; min-width: 0; box-shadow: -10px 0 30px rgba(5, 12, 50, .3); }
 .talk-head { padding: 16px 18px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--navy-950); color: #DCEBFF; }
+.talk-head-actions { display: flex; align-items: center; gap: 8px; flex: none; }
 .talk-head b { font-weight: 700; font-size: 16px; color: #fff; }
 .talk-head .muted { color: #8EB2E6; }
 .talk-head .btn.secondary { background: rgba(255, 255, 255, .1); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
@@ -343,6 +344,20 @@ table.t .act { text-align: right; white-space: nowrap; }
 .talk-log { overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 12px; min-height: 0; scroll-behavior: smooth; }
 .msg { max-width: 88%; display: flex; flex-direction: column; gap: 4px; animation: msg-in .5s var(--spring) both; }
 .msg .who-line { font-size: 12px; color: var(--ink-3); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.msg-audio-btn { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 500; color: var(--navy); background: rgba(47, 111, 235, .1); cursor: pointer; transition: background .15s, color .15s; }
+.msg-audio-btn:hover { background: rgba(47, 111, 235, .18); }
+.msg-audio-btn.playing { background: var(--navy); color: #fff; }
+.msg-audio-btn:disabled { opacity: .65; cursor: wait; }
+.msg-audio-btn:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.voice-mode-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+.voice-mode-pill { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--ink-2); background: rgba(26, 35, 126, .06); cursor: pointer; transition: background .15s, color .15s; }
+.voice-mode-pill:hover { background: rgba(26, 35, 126, .12); }
+.voice-mode-pill.active { background: var(--navy); color: #fff; }
+.voice-mode-pill:focus-visible { outline: 2px solid var(--sky); outline-offset: 2px; }
+.realtime-live-box { padding: 10px 12px; border-radius: 14px; background: rgba(47, 111, 235, .08); border: 1px solid rgba(47, 111, 235, .24); display: flex; flex-direction: column; gap: 6px; }
+.realtime-live-box.paused { background: rgba(15, 23, 42, .05); border-color: var(--line); }
+.realtime-live-text { margin: 0; font-size: 14px; color: var(--navy-900); line-height: 1.45; }
+.live-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 4px rgba(16, 185, 129, .22); display: inline-block; flex: none; }
 .msg .text { padding: 10px 14px; border-radius: 16px; font-size: 14.5px; }
 .msg.client .text { background: #fff; border-bottom-left-radius: 5px; box-shadow: 0 2px 6px rgba(9, 22, 78, .08); }
 .msg.client { transform-origin: bottom left; }

@@ -101,6 +101,7 @@ export const RoomStage = memo(function RoomStage({
   variant,
   emotion,
   activity = 'idle',
+  speechLevelRef,
   view,
   onLost,
   onFps,
@@ -111,6 +112,7 @@ export const RoomStage = memo(function RoomStage({
   variant: AvatarKey;
   emotion: Emotion;
   activity?: Activity;
+  speechLevelRef?: React.RefObject<number | null>;
   view: '3D' | '2D';
   onLost?: () => void;
   onFps?: (fps: number) => void;
@@ -134,6 +136,7 @@ export const RoomStage = memo(function RoomStage({
         place={place}
         emotion={emotion}
         activity={activity}
+        speechLevelRef={speechLevelRef}
         poster={roomImage(variant, emotion, setting, seed)}
         onLost={onLost}
         onFps={onFps}

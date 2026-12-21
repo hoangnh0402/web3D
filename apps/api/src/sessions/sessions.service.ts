@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import type { AvatarKey, RenderMode, SessionDetail, SessionListItem, StartSessionInput } from '@lab-fourt/shared';
 import { AUDIT, AuditService } from '../audit/audit.service';
+import { TtsService } from '../ai-gateway/tts.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { SessionUser } from '../common/request';
 import { counterpartOf, pedagogyBriefOf, readProfile } from '../cases/case-profile';
@@ -20,6 +21,7 @@ export class SessionsService {
     private readonly conversation: ConversationService,
     private readonly events: SessionEventsService,
     private readonly audit: AuditService,
+    private readonly tts: TtsService,
   ) {}
 
   /**
@@ -226,6 +228,8 @@ export class SessionsService {
       deadline: deadlineOf(s.startedAt, v.maxDurationMin).toISOString(),
       aiBusy,
       awaitingRetry: s.status === 'IN_PROGRESS' && last?.speaker === 'STUDENT' && !aiBusy,
+      ttsEnabled: this.tts.isEnabled(),
+      realtimeSttEnabled: this.tts.isRealtimeSttEnabled(),
       case: {
         id: v.case.id,
         title: v.case.title,

@@ -18,6 +18,7 @@ export const useRecorder = (onAudio: (blob: Blob) => void) => {
   const [problem, setProblem] = useState<MicProblem>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const timer = useRef<number | undefined>(undefined);
+  const cancelled = useRef(false);
   const callback = useRef(onAudio);
   useEffect(() => {
     callback.current = onAudio;
@@ -28,6 +29,15 @@ export const useRecorder = (onAudio: (blob: Blob) => void) => {
   const stop = useCallback(() => {
     window.clearInterval(timer.current);
     if (recorder.current?.state === 'recording') recorder.current.stop();
+    setRecording(false);
+  }, []);
+
+  /** Hủy bản ghi đang dở (khi kết thúc phiên/hết giờ) mà không gửi lên máy chủ */
+  const cancel = useCallback(() => {
+    cancelled.current = true;
+    window.clearInterval(timer.current);
+    if (recorder.current?.state === 'recording') recorder.current.stop();
+    else stopTracks();
     setRecording(false);
   }, []);
 
@@ -56,9 +66,14 @@ export const useRecorder = (onAudio: (blob: Blob) => void) => {
     };
     rec.onstop = () => {
       stream.getTracks().forEach((t) => t.stop());
+      if (cancelled.current) {
+        cancelled.current = false;
+        return;
+      }
       const blob = new Blob(chunks, { type: rec.mimeType || mimeType || 'audio/webm' });
       if (blob.size) callback.current(blob);
     };
+    cancelled.current = false;
     recorder.current = rec;
     rec.start();
     setSeconds(0);
@@ -80,5 +95,5 @@ export const useRecorder = (onAudio: (blob: Blob) => void) => {
     [],
   );
 
-  return { recording, seconds, problem, start, stop };
+  return { recording, seconds, problem, start, stop, cancel };
 };

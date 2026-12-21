@@ -154,6 +154,7 @@ enum AiUsageKind {
   CONVERSATION
   ASSESSMENT
   STT
+  TTS
 }
 
 enum AiOutcome {
@@ -551,6 +552,7 @@ model AiUsage {
   inputTokens   Int?        @map("input_tokens")
   outputTokens  Int?        @map("output_tokens")
   audioSeconds  Float?      @map("audio_seconds")
+  characters    Int?
   latencyMs     Int?        @map("latency_ms")
   outcome       AiOutcome
   estimatedCost Decimal?    @map("estimated_cost") @db.Decimal(12, 6)

@@ -13,9 +13,12 @@ import {
   Loader2,
   Mic,
   MicOff,
+  Radio,
   Send,
   ShieldAlert,
   Square,
+  Volume2,
+  VolumeX,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -36,16 +39,20 @@ import { endSession, sendTurn, setRenderMode, transcribe } from '@/lib/sessions'
 import { RoomStage, useWebGL2 } from '@/features/room/RoomView';
 import type { Activity } from '@/features/room/rig';
 import { MAX_RECORD_SECONDS, useRecorder, type MicProblem } from './useRecorder';
+import { useRealtimeVoice, type RealtimeUtterance } from './useRealtimeVoice';
 import { useSessionStream } from './useSessionStream';
+import { useSpeechPlayer } from './useSpeechPlayer';
 
-type Phase = 'ready' | 'recording' | 'transcribing' | 'confirm' | 'ai' | 'offline' | 'error';
+type Phase = 'ready' | 'live' | 'recording' | 'transcribing' | 'confirm' | 'ai' | 'speaking' | 'offline' | 'error';
 
 const stateText = (who: string): Record<Phase, string> => ({
   ready: 'Nhấn micro để nói hoặc nhập văn bản',
+  live: 'Đang trò chuyện giọng nói trực tiếp — nói xong hệ thống tự gửi',
   recording: 'Đang ghi âm, nhấn để dừng',
   transcribing: 'Đang chuyển lời nói thành văn bản',
   confirm: 'Kiểm tra văn bản, sửa nếu cần rồi bấm Gửi',
   ai: `${who} đang trả lời`,
+  speaking: `${who} đang nói`,
   offline: 'Mất kết nối. Nội dung của bạn vẫn được giữ, đang kết nối lại',
   error: `${who} chưa trả lời được. Lời của bạn đã được lưu`,
 });
@@ -63,6 +70,7 @@ const MIC_HELP: Record<Exclude<MicProblem, null>, string> = {
 /** Cảnh báo trước khi hết giờ (FR-SES-07) */
 const WARN_BEFORE_MS = 2 * 60_000;
 const INTRO_KEY = 'lf.room.introSeen';
+const VOICE_MODE_KEY = 'lf.room.voiceMode';
 
 // ---------- Trạng thái hội thoại ----------
 
@@ -163,10 +171,33 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
   const lastAttempt = useRef<{ clientTurnId: string; content: string } | null>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const autoEnded = useRef(false);
+  const ttsEnabled = Boolean(session.ttsEnabled);
+  const realtimeSttEnabled = Boolean(session.realtimeSttEnabled);
+  const [voiceMode, setVoiceMode] = useState<'realtime' | 'review'>(realtimeSttEnabled ? 'realtime' : 'review');
+  const speech = useSpeechPlayer(session.id, ttsEnabled);
+  const seenClientSeq = useRef(
+    Math.max(0, ...session.messages.filter((m) => m.speaker === 'CLIENT').map((m) => m.seq)),
+  );
+  const realtimeStopRef = useRef<() => void>(() => undefined);
   const now = useNow();
 
-  // Tải lại phiên từ máy chủ (sau khi kết nối lại) thì thay trạng thái cục bộ
-  useEffect(() => dispatch({ type: 'load', session }), [session]);
+  useEffect(() => {
+    if (!realtimeSttEnabled) return;
+    try {
+      const saved = localStorage.getItem(VOICE_MODE_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- đọc tùy chọn chế độ giọng nói từ trình duyệt sau khi mount
+      if (saved === 'review' || saved === 'realtime') setVoiceMode(saved);
+    } catch {
+      // Bỏ qua lỗi bộ nhớ cục bộ
+    }
+  }, [realtimeSttEnabled]);
+
+  // Tải lại phiên từ máy chủ (sau khi kết nối lại) thì thay trạng thái cục bộ và không tự đọc lại tin cũ
+  useEffect(() => {
+    const maxSeq = Math.max(0, ...session.messages.filter((m) => m.speaker === 'CLIENT').map((m) => m.seq));
+    seenClientSeq.current = Math.max(seenClientSeq.current, maxSeq);
+    dispatch({ type: 'load', session });
+  }, [session]);
 
   useEffect(() => {
     try {
@@ -186,8 +217,17 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
     session.id,
     session.status === 'IN_PROGRESS',
     (event) => {
-      if (event.type === 'ended') goToSummary();
-      else dispatch({ type: 'event', event });
+      if (event.type === 'ended') {
+        realtimeStopRef.current();
+        speech.stop();
+        goToSummary();
+        return;
+      }
+      dispatch({ type: 'event', event });
+      if (event.type === 'message' && event.message.speaker === 'CLIENT' && event.message.seq > seenClientSeq.current) {
+        seenClientSeq.current = event.message.seq;
+        void speech.play(event.message.seq, { auto: true });
+      }
     },
     onResync,
   );
@@ -222,13 +262,16 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
 
   const finish = useCallback(async () => {
     setEnding(true);
+    realtimeStopRef.current();
+    recorder.cancel();
+    speech.stop();
     try {
       await endSession(session.id);
     } catch {
       // Phiên có thể đã được máy chủ kết thúc; vẫn chuyển sang trang tóm tắt
     }
     goToSummary();
-  }, [goToSummary, session.id]);
+  }, [goToSummary, recorder, session.id, speech]);
 
   // Hết giờ thì tự kết thúc và lưu
   useEffect(() => {
@@ -239,6 +282,58 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
   }, [remaining, finish, session.status]);
 
   // ---------- Gửi lượt ----------
+  const submit = useCallback(
+    async (turn: {
+      clientTurnId: string;
+      content: string;
+      inputMode: InputMode;
+      sttConfidence?: number;
+      sttEdited?: boolean;
+      intent?: 'INVITE_PRIVATE';
+    }) => {
+      setSending(true);
+      setNotice(null);
+      try {
+        const message = await sendTurn(session.id, turn);
+        dispatch({ type: 'upsert', message });
+        return true;
+      } catch (err) {
+        setNotice(err instanceof ApiRequestError ? err.message : 'Chưa gửi được. Nội dung của bạn vẫn còn, hãy thử lại.');
+        return false;
+      } finally {
+        setSending(false);
+      }
+    },
+    [session.id],
+  );
+
+  const handleRealtimeUtterance = useCallback(
+    (u: RealtimeUtterance) => {
+      const content = u.text.trim();
+      if (!content) return;
+      speech.unlock();
+      speech.stop();
+      void submit({
+        clientTurnId: crypto.randomUUID(),
+        content,
+        inputMode: 'VOICE',
+        ...(u.confidence !== undefined ? { sttConfidence: u.confidence } : {}),
+        sttEdited: false,
+      });
+    },
+    [speech, submit],
+  );
+
+  const speakingNow = speech.loadingSeq !== null || speech.playingSeq !== null;
+  const realtimePaused = live.aiBusy || sending || speakingNow || Boolean(live.error) || stream === 'reconnecting' || ending;
+  const realtime = useRealtimeVoice(session.id, realtimeSttEnabled, realtimePaused, handleRealtimeUtterance);
+  useEffect(() => {
+    realtimeStopRef.current = realtime.stop;
+  }, [realtime.stop]);
+
+  const useRealtimeMode = realtimeSttEnabled && voiceMode === 'realtime';
+  const micProblem = useRealtimeMode ? realtime.problem : recorder.problem;
+
   const phase: Phase = recorder.recording
     ? 'recording'
     : transcribing
@@ -249,37 +344,24 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
           ? 'error'
           : stream === 'reconnecting'
             ? 'offline'
-            : voice && draft
-              ? 'confirm'
-              : 'ready';
+            : speakingNow
+              ? 'speaking'
+              : realtime.active
+                ? 'live'
+                : voice && draft
+                  ? 'confirm'
+                  : 'ready';
   const inputLocked = phase === 'ai' || phase === 'recording' || phase === 'transcribing' || sending;
-  const canSend = !!draft.trim() && (phase === 'ready' || phase === 'confirm' || phase === 'offline') && !sending;
-
-  const submit = async (turn: {
-    clientTurnId: string;
-    content: string;
-    inputMode: InputMode;
-    sttConfidence?: number;
-    sttEdited?: boolean;
-    intent?: 'INVITE_PRIVATE';
-  }) => {
-    setSending(true);
-    setNotice(null);
-    try {
-      const message = await sendTurn(session.id, turn);
-      dispatch({ type: 'upsert', message });
-      return true;
-    } catch (err) {
-      setNotice(err instanceof ApiRequestError ? err.message : 'Chưa gửi được. Nội dung của bạn vẫn còn, hãy thử lại.');
-      return false;
-    } finally {
-      setSending(false);
-    }
-  };
+  const canSend =
+    !!draft.trim() &&
+    (phase === 'ready' || phase === 'live' || phase === 'confirm' || phase === 'speaking' || phase === 'offline') &&
+    !sending;
 
   const send = async () => {
     const content = draft.trim();
     if (!canSend) return;
+    speech.unlock();
+    speech.stop();
     // Bấm Gửi lại cùng nội dung sau khi mất mạng thì dùng lại mã lượt cũ để không tạo lượt trùng
     const clientTurnId =
       lastAttempt.current?.content === content ? lastAttempt.current.clientTurnId : crypto.randomUUID();
@@ -303,6 +385,8 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
   const retry = async () => {
     const last = live.messages.at(-1);
     if (!last || last.speaker !== 'STUDENT' || !last.clientTurnId) return;
+    speech.unlock();
+    speech.stop();
     dispatch({ type: 'retrying' });
     const ok = await submit({
       clientTurnId: last.clientTurnId,
@@ -315,9 +399,41 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
   };
 
   const toggleMic = () => {
-    if (recorder.problem || phase === 'ai' || phase === 'transcribing' || phase === 'offline') return;
+    if (micProblem || phase === 'transcribing' || phase === 'offline') return;
+    speech.unlock();
+    if (useRealtimeMode) {
+      if (realtime.active) {
+        // Nếu nhân vật đang nói mà người dùng bấm mic: ngắt lời nhân vật để nói ngay; ngược lại tắt micro trực tiếp
+        if (speakingNow) {
+          speech.stop();
+        } else {
+          realtime.stop();
+        }
+      } else {
+        if (phase === 'ai') return;
+        speech.stop();
+        void realtime.start();
+      }
+      return;
+    }
+    if (phase === 'ai') return;
     if (recorder.recording) recorder.stop();
-    else void recorder.start();
+    else {
+      speech.stop();
+      void recorder.start();
+    }
+  };
+
+  const switchVoiceMode = (mode: 'realtime' | 'review') => {
+    if (mode === voiceMode) return;
+    if (realtime.active) realtime.stop();
+    if (recorder.recording) recorder.cancel();
+    setVoiceMode(mode);
+    try {
+      localStorage.setItem(VOICE_MODE_KEY, mode);
+    } catch {
+      // Bỏ qua lỗi bộ nhớ cục bộ
+    }
   };
 
   // ---------- Hiển thị ----------
@@ -349,7 +465,15 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
   const emotion = lastClient?.emotion ?? 'NEUTRAL';
   const caption = live.caption || (phase === 'ai' ? '' : (lastClient?.content ?? ''));
   const activity: Activity =
-    phase === 'ai' ? (live.caption ? 'responding' : 'thinking') : phase === 'recording' || phase === 'confirm' || phase === 'transcribing' || draft ? 'listening' : 'idle';
+    speech.playingSeq !== null
+      ? 'responding'
+      : phase === 'ai'
+        ? live.caption
+          ? 'responding'
+          : 'thinking'
+        : phase === 'recording' || phase === 'live' || phase === 'confirm' || phase === 'transcribing' || draft
+          ? 'listening'
+          : 'idle';
   const studentTurns = live.messages.filter((m) => m.speaker === 'STUDENT').length;
   const closeIntro = () => {
     setIntro(false);
@@ -369,6 +493,7 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
               variant={c.avatarKey}
               emotion={emotion}
               activity={activity}
+              speechLevelRef={speech.speechLevelRef}
               view={view}
               onLost={onLost}
               onFps={onFps}
@@ -478,7 +603,7 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
                 {ped ? (
                   <ol className="small">
                     <li>Bạn là giáo viên, đứng đối diện {roleLabel.toLowerCase()}. Kéo chuột hoặc dùng phím mũi tên để xoay góc nhìn.</li>
-                    <li>Nhấn micro để nói hoặc nhập văn bản. Nhân vật trả lời bằng chữ trên màn hình.</li>
+                    <li>Nhấn micro để nói hoặc nhập văn bản. Nhân vật trả lời bằng chữ{ttsEnabled ? ' kèm giọng nói' : ''} trên màn hình.</li>
                     <li>Bấm Xem nhiệm vụ để đọc lại sự việc mà không rời phiên.{ped.canTalkPrivately ? ' Bấm Mời trao đổi riêng khi muốn nói chuyện riêng với học sinh.' : ''}</li>
                     <li>Khi đã có hướng xử lý, bấm Kết thúc phiên để xem nhận xét.</li>
                   </ol>
@@ -486,7 +611,7 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
                   <ol className="small">
                     <li>Thân chủ ngồi chếch đối diện bạn. Kéo chuột, vuốt hoặc dùng phím mũi tên để xoay góc nhìn.</li>
                     <li>Nhấn micro để nói hoặc nhập văn bản ở khung hội thoại.</li>
-                    <li>Thân chủ trả lời bằng chữ trên màn hình.</li>
+                    <li>Thân chủ trả lời bằng chữ{ttsEnabled ? ' kèm giọng nói' : ''} trên màn hình.</li>
                     <li>Khi xong, bấm Kết thúc phiên. Hết giờ hệ thống sẽ tự lưu.</li>
                   </ol>
                 )}
@@ -507,10 +632,27 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
                 {c.grade ? `, lớp ${c.grade}` : ''}
               </div>
             </div>
-            <button type="button" className="btn secondary sm" onClick={() => setConfirmEnd(true)}>
-              <Square size={15} aria-hidden />
-              Kết thúc phiên
-            </button>
+            <div className="talk-head-actions">
+              {ttsEnabled && (
+                <button
+                  type="button"
+                  className="btn secondary sm"
+                  aria-pressed={speech.muted}
+                  aria-label={speech.muted ? 'Bật giọng nói nhân vật' : 'Tắt giọng nói nhân vật'}
+                  onClick={() => {
+                    speech.unlock();
+                    speech.toggleMute();
+                  }}
+                >
+                  {speech.muted ? <VolumeX size={15} aria-hidden /> : <Volume2 size={15} aria-hidden />}
+                  {speech.muted ? 'Đang tắt tiếng' : 'Giọng nói'}
+                </button>
+              )}
+              <button type="button" className="btn secondary sm" onClick={() => setConfirmEnd(true)}>
+                <Square size={15} aria-hidden />
+                Kết thúc phiên
+              </button>
+            </div>
           </div>
           {ped && (
             <div className="talk-tools" role="toolbar" aria-label="Thao tác phòng sư phạm">
@@ -528,7 +670,25 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
           )}
           <div className="talk-log" ref={logRef} aria-live="polite" aria-relevant="additions">
             {live.messages.map((m) => (
-              <MsgLine key={m.seq} m={m} clientName={ped ? `${roleLabel} ${c.clientName}` : c.clientName} you={ped ? 'Bạn (giáo viên)' : 'Bạn'} />
+              <MsgLine
+                key={m.seq}
+                m={m}
+                clientName={ped ? `${roleLabel} ${c.clientName}` : c.clientName}
+                you={ped ? 'Bạn (giáo viên)' : 'Bạn'}
+                audio={
+                  ttsEnabled && m.speaker === 'CLIENT'
+                    ? {
+                        playing: speech.playingSeq === m.seq,
+                        loading: speech.loadingSeq === m.seq,
+                        onToggle: () => {
+                          speech.unlock();
+                          if (speech.playingSeq === m.seq) speech.stop();
+                          else void speech.play(m.seq);
+                        },
+                      }
+                    : undefined
+                }
+              />
             ))}
             {live.caption && phase === 'ai' && (
               <div className="msg client">
@@ -556,12 +716,97 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
                 <span className="small">{notice}</span>
               </Notice>
             )}
-            {recorder.problem && (
-              <Notice tone="warn" icon={MicOff}>
-                <span className="small">{MIC_HELP[recorder.problem]}</span>
+            {speech.error && (
+              <Notice tone="warn" icon={VolumeX}>
+                <div className="row between" style={{ gap: 8 }}>
+                  <span className="small">{speech.error}</span>
+                  <button type="button" className="icon-btn" aria-label="Đóng thông báo giọng nói" onClick={speech.clearError}>
+                    <X size={14} />
+                  </button>
+                </div>
               </Notice>
             )}
-            {phase !== 'error' && (
+            {micProblem && (
+              <Notice tone="warn" icon={MicOff}>
+                <span className="small">{MIC_HELP[micProblem]}</span>
+              </Notice>
+            )}
+            {realtime.error && (
+              <Notice tone="warn" icon={AlertTriangle}>
+                <div className="row between" style={{ gap: 8 }}>
+                  <span className="small">{realtime.error}</span>
+                  <button type="button" className="icon-btn" aria-label="Đóng thông báo giọng nói trực tiếp" onClick={realtime.clearError}>
+                    <X size={14} />
+                  </button>
+                </div>
+              </Notice>
+            )}
+            {realtimeSttEnabled && (
+              <div className="voice-mode-bar" role="group" aria-label="Chế độ nhập giọng nói">
+                <button
+                  type="button"
+                  className={`voice-mode-pill ${useRealtimeMode ? 'active' : ''}`}
+                  aria-pressed={useRealtimeMode}
+                  onClick={() => switchVoiceMode('realtime')}
+                >
+                  <Radio size={12} aria-hidden />
+                  Nói trực tiếp (tự gửi)
+                </button>
+                <button
+                  type="button"
+                  className={`voice-mode-pill ${!useRealtimeMode ? 'active' : ''}`}
+                  aria-pressed={!useRealtimeMode}
+                  onClick={() => switchVoiceMode('review')}
+                >
+                  <Mic size={12} aria-hidden />
+                  Ghi âm rồi sửa chữ
+                </button>
+              </div>
+            )}
+            {realtime.active && (
+              <div className={`realtime-live-box ${realtimePaused ? 'paused' : ''}`} aria-live="polite">
+                <div className="row between" style={{ gap: 8 }}>
+                  <span className="row" style={{ gap: 6, fontSize: 12.5, fontWeight: 500 }}>
+                    {realtime.connecting ? (
+                      <>
+                        <Loader2 size={13} aria-hidden style={{ animation: 'spin 1s linear infinite' }} />
+                        Đang kết nối giọng nói trực tiếp...
+                      </>
+                    ) : realtimePaused ? (
+                      <>
+                        <Volume2 size={13} aria-hidden />
+                        Đang tạm ngừng micro để tránh vọng tiếng...
+                      </>
+                    ) : (
+                      <>
+                        <span className="live-dot" aria-hidden />
+                        Đang nghe trực tiếp — cứ nói tự nhiên
+                      </>
+                    )}
+                  </span>
+                  <div className="row" style={{ gap: 6 }}>
+                    {!realtimePaused && realtime.liveText && (
+                      <button type="button" className="msg-audio-btn playing" onClick={realtime.flushNow}>
+                        <Send size={11} aria-hidden />
+                        Gửi ngay
+                      </button>
+                    )}
+                    {speakingNow && (
+                      <button type="button" className="msg-audio-btn" onClick={speech.stop}>
+                        <Mic size={11} aria-hidden />
+                        Ngắt lời để nói
+                      </button>
+                    )}
+                    <button type="button" className="msg-audio-btn" onClick={realtime.stop}>
+                      <Square size={10} aria-hidden />
+                      Tắt mic
+                    </button>
+                  </div>
+                </div>
+                {realtime.liveText && <p className="realtime-live-text">{realtime.liveText}</p>}
+              </div>
+            )}
+            {phase !== 'error' && !realtime.active && (
               <div className="composer-state state" aria-live="polite">
                 {phase === 'recording' && (
                   <>
@@ -575,22 +820,55 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
                     </span>
                   </>
                 )}
-                {(phase === 'transcribing' || phase === 'ai') && (
+                {(phase === 'transcribing' || phase === 'ai' || (phase === 'speaking' && speech.loadingSeq !== null)) && (
                   <Loader2 size={14} aria-hidden style={{ animation: 'spin 1s linear infinite' }} />
                 )}
+                {phase === 'speaking' && speech.playingSeq !== null && <Volume2 size={14} aria-hidden />}
                 {phase === 'confirm' && <CheckCircle2 size={14} aria-hidden />}
-                <span>{inviting && phase === 'ready' ? 'Lời mời trao đổi riêng, sửa nếu cần rồi bấm Gửi' : texts[phase]}</span>
+                <span>
+                  {inviting && phase === 'ready'
+                    ? 'Lời mời trao đổi riêng, sửa nếu cần rồi bấm Gửi'
+                    : phase === 'speaking' && speech.loadingSeq !== null
+                      ? 'Đang tạo giọng nói'
+                      : phase === 'ready' && useRealtimeMode
+                        ? 'Nhấn micro để trò chuyện giọng nói trực tiếp, hoặc nhập văn bản'
+                        : texts[phase]}
+                </span>
+                {phase === 'speaking' && (
+                  <button type="button" className="msg-audio-btn" onClick={speech.stop}>
+                    <Square size={10} aria-hidden />
+                    Dừng phát
+                  </button>
+                )}
               </div>
             )}
             <div className="inputs">
               <button
                 type="button"
-                className={`mic ${phase === 'recording' ? 'rec' : ''}`}
-                aria-label={phase === 'recording' ? 'Dừng ghi âm' : 'Nhấn để nói'}
-                aria-disabled={!!recorder.problem || phase === 'ai' || phase === 'transcribing' || phase === 'offline' || undefined}
+                className={`mic ${phase === 'recording' || realtime.active ? 'rec' : ''}`}
+                aria-label={
+                  useRealtimeMode
+                    ? realtime.active
+                      ? speakingNow
+                        ? 'Ngắt lời nhân vật để nói'
+                        : 'Tắt trò chuyện giọng nói trực tiếp'
+                      : 'Bắt đầu trò chuyện giọng nói trực tiếp'
+                    : phase === 'recording'
+                      ? 'Dừng ghi âm'
+                      : 'Nhấn để nói'
+                }
+                aria-disabled={!!micProblem || (!realtime.active && phase === 'ai') || phase === 'transcribing' || phase === 'offline' || undefined}
                 onClick={toggleMic}
               >
-                {recorder.problem ? <MicOff size={20} /> : phase === 'recording' ? <Square size={18} /> : <Mic size={20} />}
+                {micProblem ? (
+                  <MicOff size={20} />
+                ) : phase === 'recording' || (realtime.active && !speakingNow) ? (
+                  <Square size={18} />
+                ) : useRealtimeMode ? (
+                  <Radio size={20} />
+                ) : (
+                  <Mic size={20} />
+                )}
               </button>
               <textarea
                 id="composer-input"

@@ -11,6 +11,7 @@ import type {
   SystemStatus,
 } from '@lab-fourt/shared';
 import { AI_GATEWAY, type AiGateway } from '../ai-gateway/ai-gateway.types';
+import { TtsService } from '../ai-gateway/tts.service';
 import { AUDIT, AuditService } from '../audit/audit.service';
 import { ENV, type Env } from '../config/env';
 import type { Prisma, RecordStatus } from '../generated/prisma/client';
@@ -24,6 +25,7 @@ export class AdminDataService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     @Inject(AI_GATEWAY) private readonly ai: AiGateway,
+    private readonly tts: TtsService,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -178,6 +180,8 @@ export class AdminDataService {
           this.env.AI_PROVIDER === 'mock' ||
           this.env.AI_PROVIDER === 'simple' ||
           (!!this.env.AI_BASE_URL && !!this.env.AI_API_KEY),
+        ttsProvider: this.tts.providerName,
+        ttsConfigured: this.tts.isConfigured(),
       },
     };
   }
@@ -212,36 +216,57 @@ export class AdminDataService {
     } catch {
       database = 'error';
     }
-    const [ai, stt] = await Promise.all(
-      [this.ai.health(), this.ai.sttHealth()].map((p) =>
-        p.then(
-          (h) => h.status,
-          () => 'error' as const,
-        ),
+    const [ai, stt, tts] = await Promise.all([
+      this.ai.health().then(
+        (h) => h.status,
+        () => 'error' as const,
       ),
-    );
+      this.ai.sttHealth().then(
+        (h) => h.status,
+        () => 'error' as const,
+      ),
+      this.tts.health().then(
+        (h) => h.status,
+        () => 'error' as const,
+      ),
+    ]);
     const since = new Date(Date.now() - 7 * 86_400_000);
     const [pending, failed, openSafetyEvents, backup, usage] = await Promise.all([
       this.prisma.assessment.count({ where: { status: { in: ['PENDING', 'PROCESSING'] } } }),
       this.prisma.assessment.count({ where: { status: 'FAILED' } }),
       this.prisma.safetyEvent.count({ where: { handlingStatus: 'NEW' } }),
       this.prisma.systemSetting.findUnique({ where: { key: 'backup.lastAt' } }),
-      this.prisma.$queryRaw<{ day: string; kind: 'CONVERSATION' | 'ASSESSMENT' | 'STT'; calls: bigint; errors: bigint; avg_latency: number | null; tokens: bigint | null }[]>`
+      this.prisma.$queryRaw<
+        {
+          day: string;
+          kind: 'CONVERSATION' | 'ASSESSMENT' | 'STT' | 'TTS';
+          calls: bigint;
+          errors: bigint;
+          avg_latency: number | null;
+          tokens: bigint | null;
+          audio_seconds: number | null;
+          characters: bigint | null;
+        }[]
+      >`
         SELECT to_char(date_trunc('day', created_at AT TIME ZONE 'Asia/Ho_Chi_Minh'), 'YYYY-MM-DD') AS day,
                kind::text AS kind,
                count(*) AS calls,
                count(*) FILTER (WHERE outcome <> 'SUCCESS') AS errors,
                avg(latency_ms)::float AS avg_latency,
-               sum(coalesce(input_tokens, 0) + coalesce(output_tokens, 0)) AS tokens
+               sum(coalesce(input_tokens, 0) + coalesce(output_tokens, 0)) AS tokens,
+               sum(coalesce(audio_seconds, 0))::float AS audio_seconds,
+               sum(coalesce(characters, 0)) AS characters
         FROM ai_usage WHERE created_at >= ${since}
         GROUP BY 1, 2 ORDER BY 1 DESC, 2`,
     ]);
     return {
       api: 'ok',
       database,
-      ai: ai!,
-      stt: stt!,
+      ai,
+      stt,
+      tts,
       aiProvider: this.env.AI_PROVIDER,
+      ttsProvider: this.tts.providerName,
       assessments: { pending, failed },
       openSafetyEvents,
       lastBackupAt: typeof backup?.value === 'string' ? backup.value : null,
@@ -252,6 +277,8 @@ export class AdminDataService {
         errors: Number(u.errors),
         avgLatencyMs: Math.round(u.avg_latency ?? 0),
         tokens: Number(u.tokens ?? 0),
+        audioSeconds: Number((u.audio_seconds ?? 0).toFixed(1)),
+        characters: Number(u.characters ?? 0),
       })),
     };
   }

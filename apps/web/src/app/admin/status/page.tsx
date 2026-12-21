@@ -5,7 +5,12 @@ import { PageHead } from '@/components/ui';
 import { useSystemStatus } from '@/lib/admin';
 import { fmtDateTime } from '@/lib/sessions';
 
-const KIND: Record<string, string> = { CONVERSATION: 'Hội thoại', ASSESSMENT: 'Báo cáo', STT: 'Nhận dạng giọng nói' };
+const KIND: Record<string, string> = {
+  CONVERSATION: 'Hội thoại',
+  ASSESSMENT: 'Báo cáo',
+  STT: 'Nhận dạng giọng nói (STT)',
+  TTS: 'Đọc giọng nói (TTS)',
+};
 
 const Health = ({ label, ok, detail }: { label: string; ok: boolean; detail?: string }) => (
   <div className="stat">
@@ -34,20 +39,32 @@ export default function AdminStatusPage() {
             <Health label="API" ok />
             <Health label="Cơ sở dữ liệu" ok={s.database === 'ok'} />
             <Health
-              label="Dịch vụ AI và STT"
-              ok={s.ai === 'ok' && s.stt === 'ok'}
+              label="Dịch vụ AI, STT và TTS"
+              ok={s.ai === 'ok' && s.stt === 'ok' && s.tts !== 'error'}
               detail={
                 s.aiProvider === 'mock'
-                  ? 'Đang dùng dịch vụ giả lập'
+                  ? 'AI đang dùng dịch vụ giả lập'
                   : s.aiProvider === 'simple'
-                    ? 'Đang dùng AI local'
-                  : s.ai !== 'ok' && s.stt !== 'ok'
-                    ? 'Cả dịch vụ AI và STT đều không phản hồi'
-                    : s.ai !== 'ok'
-                      ? 'Dịch vụ AI không phản hồi'
-                      : s.stt !== 'ok'
-                        ? 'Dịch vụ STT không phản hồi'
-                        : undefined
+                    ? 'AI đang dùng bản local'
+                    : s.ai !== 'ok' && s.stt !== 'ok'
+                      ? 'Cả dịch vụ AI và STT đều không phản hồi'
+                      : s.ai !== 'ok'
+                        ? 'Dịch vụ AI không phản hồi'
+                        : s.stt !== 'ok'
+                          ? 'Dịch vụ STT không phản hồi'
+                          : s.tts === 'error'
+                            ? 'Dịch vụ đọc giọng nói (TTS) không phản hồi'
+                            : s.tts === 'ok'
+                              ? `Giọng nói đầu ra: ${
+                                  s.ttsProvider === 'soniox'
+                                    ? 'Soniox TTS'
+                                    : s.ttsProvider === 'google'
+                                      ? 'Google Chirp 3 HD'
+                                      : s.ttsProvider === 'gemini'
+                                        ? 'Google Gemini TTS'
+                                        : 'giả lập'
+                                }`
+                              : 'Giọng nói đầu ra (TTS): đang tắt'
               }
             />
             <Health
@@ -83,18 +100,24 @@ export default function AdminStatusPage() {
                     <th scope="col">Số lần gọi</th>
                     <th scope="col">Lỗi</th>
                     <th scope="col">Thời gian trung bình</th>
-                    <th scope="col">Token</th>
+                    <th scope="col">Token / Thời lượng / Ký tự</th>
                   </tr>
                 </thead>
                 <tbody>
                   {s.usage.map((u) => (
                     <tr key={`${u.day}-${u.kind}`}>
                       <td className="num">{u.day.split('-').reverse().join('/')}</td>
-                      <td>{KIND[u.kind]}</td>
+                      <td>{KIND[u.kind] ?? u.kind}</td>
                       <td className="num">{u.calls}</td>
                       <td className="num">{u.errors}</td>
                       <td className="num">{(u.avgLatencyMs / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây</td>
-                      <td className="num">{u.tokens.toLocaleString('vi-VN')}</td>
+                      <td className="num">
+                        {u.kind === 'STT'
+                          ? `${(u.audioSeconds ?? 0).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây âm thanh`
+                          : u.kind === 'TTS'
+                            ? `${(u.characters ?? 0).toLocaleString('vi-VN')} ký tự`
+                            : `${u.tokens.toLocaleString('vi-VN')} token`}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

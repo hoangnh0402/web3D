@@ -169,7 +169,9 @@ export const buildBaremAssessmentMessages = (
     setting: rawProfile.setting,
     summary: rawProfile.summary,
     mainIssue: rawProfile.mainIssue,
+    viciousCycle: rawProfile.viciousCycle,
     immutableFacts: rawProfile.immutableFacts,
+    initialCounselingGoals: rawProfile.initialCounselingGoals,
     safetyBoundaries: rawProfile.safetyBoundaries,
   };
 

@@ -303,8 +303,28 @@ export class Rig {
     this.setMorph('EyeBlink', lid + (1 - lid) * closing);
   }
 
-  private animateSpeech(dt: number, speaking: boolean) {
+  private animateSpeech(dt: number, speaking: boolean, audioLevel: number | null) {
     const s = this.speech;
+    if (speaking && audioLevel !== null) {
+      // Đồng bộ đóng mở miệng theo cường độ âm thanh thực từ Web Audio AnalyserNode
+      const active = audioLevel > 0.035;
+      s.t -= dt;
+      if (s.t <= 0) {
+        s.t = SYLLABLE * (.65 + Math.random() * .55);
+        const nextViseme = active ? VISEMES[Math.floor(Math.random() * VISEMES.length)] : '';
+        if (s.viseme !== nextViseme) {
+          if (s.viseme) this.setMorph(s.viseme, 0);
+          s.value *= 0.4;
+        }
+        s.viseme = nextViseme;
+      }
+      const target = active ? Math.min(1, 0.2 + audioLevel * 0.9) : 0;
+      s.value += (target - s.value) * damp(26, dt);
+      if (s.viseme) this.setMorph(s.viseme, s.value * 0.78);
+      this.setMorph('JawOpen', active ? Math.min(0.42, audioLevel * 0.45) : s.value * 0.08);
+      return;
+    }
+
     s.t -= dt;
     if (s.t <= 0) {
       s.t = SYLLABLE * (.75 + Math.random() * .6);
@@ -379,7 +399,7 @@ export class Rig {
     });
   }
 
-  update(dt: number, t: number, emotion: Emotion, activity: Activity, seat: THREE.Object3D, camera: THREE.Vector3) {
+  update(dt: number, t: number, emotion: Emotion, activity: Activity, seat: THREE.Object3D, camera: THREE.Vector3, audioLevel: number | null = null) {
     const speaking = activity === 'responding';
     this.play(activity === 'thinking' ? 'thoughtful' : CLIP[emotion]);
     // Mixer bỏ qua việc ghi lại khi giá trị clip không đổi, nên phải trả xương về đúng pose của clip trước khi cập nhật.
@@ -534,7 +554,7 @@ export class Rig {
     this.lookAt(bones.LEye, this.restEye, eyeTarget, .9);
 
     this.animateFace(dt, emotion, speaking);
-    this.animateSpeech(dt, speaking);
+    this.animateSpeech(dt, speaking, audioLevel);
   }
 
   dispose() {

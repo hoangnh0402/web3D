@@ -5,6 +5,7 @@ import { HttpAiGateway } from './http-ai.gateway';
 import { MockAiGateway } from './mock-ai.gateway';
 import { OpenAiAiGateway } from './openai-ai.gateway';
 import { SimpleAiGateway } from './simple-ai.gateway';
+import { TtsService } from './tts.service';
 
 /** Chọn adapter: mock để kiểm thử cố định, simple cho AI local tối giản, http cho dịch vụ thật. */
 @Global()
@@ -12,6 +13,7 @@ import { SimpleAiGateway } from './simple-ai.gateway';
   providers: [
     MockAiGateway,
     SimpleAiGateway,
+    TtsService,
     {
       provide: AI_GATEWAY,
       inject: [ENV, MockAiGateway, SimpleAiGateway],
@@ -22,6 +24,6 @@ import { SimpleAiGateway } from './simple-ai.gateway';
       },
     },
   ],
-  exports: [AI_GATEWAY],
+  exports: [AI_GATEWAY, TtsService],
 })
 export class AiGatewayModule {}

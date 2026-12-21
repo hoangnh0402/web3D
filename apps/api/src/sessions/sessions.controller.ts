@@ -3,20 +3,24 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpCode,
   Param,
+  ParseIntPipe,
   ParseUUIDPipe,
   Patch,
   Post,
   Req,
+  Res,
   Sse,
+  StreamableFile,
   UploadedFile,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import {
   renderModeSchema,
   startSessionSchema,
@@ -92,6 +96,45 @@ export class SessionsController {
   @UseInterceptors(FileInterceptor('audio', { limits: { fileSize: AUDIO_MAX_BYTES, files: 1 } }))
   transcribe(@Param('id', uuid) id: string, @CurrentUser() user: SessionUser, @UploadedFile() file?: UploadedAudio) {
     return this.speech.transcribe(id, user, file);
+  }
+
+  /** Cấp khóa tạm thời ngắn hạn để trình duyệt mở kết nối Soniox Realtime WebSocket STT */
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @Post(':id/realtime-speech/token')
+  @HttpCode(200)
+  realtimeSpeechToken(@Param('id', uuid) id: string, @CurrentUser() user: SessionUser) {
+    return this.speech.createRealtimeToken(id, user);
+  }
+
+  /** Ghi nhận thời lượng âm thanh STT realtime để thống kê trong trang Quản trị */
+  @Throttle({ default: { limit: 60, ttl: 60_000 } })
+  @Post(':id/realtime-speech/usage')
+  @HttpCode(204)
+  async realtimeSpeechUsage(
+    @Param('id', uuid) id: string,
+    @CurrentUser() user: SessionUser,
+    @Body() body: { durationSeconds?: unknown; model?: unknown },
+  ) {
+    const duration = typeof body?.durationSeconds === 'number' && Number.isFinite(body.durationSeconds) ? body.durationSeconds : 0;
+    const model = typeof body?.model === 'string' && body.model.trim() ? body.model.trim() : 'stt-rt-v6';
+    if (duration > 0) await this.speech.recordRealtimeUsage(id, user, duration, model);
+  }
+
+  /** Tạo hoặc phát lại giọng nói Google Chirp 3 HD cho một lượt trả lời của nhân vật AI */
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
+  @Post(':id/messages/:seq/speech')
+  @HttpCode(200)
+  @Header('Cache-Control', 'private, max-age=300')
+  async synthesize(
+    @Param('id', uuid) id: string,
+    @Param('seq', ParseIntPipe) seq: number,
+    @CurrentUser() user: SessionUser,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const result = await this.speech.synthesizeMessage(id, seq, user);
+    res.setHeader('Content-Type', result.mimeType);
+    res.setHeader('X-Tts-Voice', result.voiceName);
+    return new StreamableFile(result.audio);
   }
 
   @Post(':id/end')

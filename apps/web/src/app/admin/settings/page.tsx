@@ -99,17 +99,36 @@ export default function AdminSettingsPage() {
       {settings.data && (
         <>
           <section className="panel stack">
-            <h2>Dịch vụ AI và nhận dạng giọng nói</h2>
+            <h2>Dịch vụ AI, nhận dạng và phát giọng nói</h2>
             <p>
-              Đang dùng:{' '}
+              AI và STT:{' '}
               <b style={{ fontWeight: 600 }}>
                 {settings.data.services.aiProvider === 'mock'
                   ? 'dịch vụ giả lập'
                   : settings.data.services.aiProvider === 'simple'
                     ? 'AI local'
                     : 'dịch vụ thật'}
-              </b>.{' '}
-              {settings.data.services.aiConfigured ? 'Đã cấu hình.' : 'Chưa cấu hình địa chỉ hoặc khóa.'}
+              </b>
+              . {settings.data.services.aiConfigured ? 'Đã cấu hình.' : 'Chưa cấu hình địa chỉ hoặc khóa.'}
+            </p>
+            <p>
+              Giọng nói nhân vật (TTS):{' '}
+              <b style={{ fontWeight: 600 }}>
+                {settings.data.services.ttsProvider === 'soniox'
+                  ? 'Soniox TTS'
+                  : settings.data.services.ttsProvider === 'google'
+                    ? 'Google Cloud Chirp 3 HD'
+                    : settings.data.services.ttsProvider === 'gemini'
+                      ? 'Google Gemini TTS'
+                      : settings.data.services.ttsProvider === 'mock'
+                        ? 'giả lập'
+                        : 'đang tắt'}
+              </b>
+              {settings.data.services.ttsProvider && settings.data.services.ttsProvider !== 'none'
+                ? settings.data.services.ttsConfigured
+                  ? '. Đã cấu hình.'
+                  : '. Chưa cấu hình khóa.'
+                : '.'}
             </p>
             <Notice tone="neutral" icon={ShieldCheck}>
               <span className="small">

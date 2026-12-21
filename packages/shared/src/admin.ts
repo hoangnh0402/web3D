@@ -139,7 +139,12 @@ export const updateSettingsSchema = settingsSchema.partial();
 export interface AdminSettings {
   values: SystemSettings;
   /** Chỉ cho biết đã cấu hình hay chưa. Địa chỉ và khóa bí mật không trả về trình duyệt (FR-ADM-02). */
-  services: { aiProvider: 'mock' | 'simple' | 'http'; aiConfigured: boolean };
+  services: {
+    aiProvider: 'mock' | 'simple' | 'http';
+    aiConfigured: boolean;
+    ttsProvider?: 'none' | 'mock' | 'google' | 'gemini' | 'soniox';
+    ttsConfigured?: boolean;
+  };
 }
 
 // ---------- Trạng thái hệ thống (FR-ADM-03, FR-ADM-04) ----------
@@ -149,11 +154,22 @@ export interface SystemStatus {
   database: 'ok' | 'error';
   ai: 'ok' | 'error';
   stt: 'ok' | 'error';
+  tts?: 'ok' | 'error' | 'disabled';
   aiProvider: 'mock' | 'simple' | 'http';
+  ttsProvider?: 'none' | 'mock' | 'google' | 'gemini' | 'soniox';
   assessments: { pending: number; failed: number };
   openSafetyEvents: number;
   lastBackupAt: string | null;
-  usage: { day: string; kind: 'CONVERSATION' | 'ASSESSMENT' | 'STT'; calls: number; errors: number; avgLatencyMs: number; tokens: number }[];
+  usage: {
+    day: string;
+    kind: 'CONVERSATION' | 'ASSESSMENT' | 'STT' | 'TTS';
+    calls: number;
+    errors: number;
+    avgLatencyMs: number;
+    tokens: number;
+    audioSeconds?: number;
+    characters?: number;
+  }[];
 }
 
 // ---------- Nhật ký (FR-ADM-05) ----------

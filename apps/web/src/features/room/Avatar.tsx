@@ -102,7 +102,23 @@ const dressMpfb = (mesh: THREE.Mesh) => {
   mesh.material = Array.isArray(mesh.material) ? dressed : dressed[0];
 };
 
-export const Avatar = ({ variant, place, emotion, activity, onReady, onFail }: { variant: Variant; place: RoomPlace; emotion: Emotion; activity: Activity; onReady: () => void; onFail: () => void }) => {
+export const Avatar = ({
+  variant,
+  place,
+  emotion,
+  activity,
+  speechLevelRef,
+  onReady,
+  onFail,
+}: {
+  variant: Variant;
+  place: RoomPlace;
+  emotion: Emotion;
+  activity: Activity;
+  speechLevelRef?: React.RefObject<number | null>;
+  onReady: () => void;
+  onFail: () => void;
+}) => {
   const [cast, setCast] = useState<{ scene: THREE.Group; rig: Rig } | null>(null);
   const seat = useRef<THREE.Group>(null);
   const state = useRef({ emotion, activity });
@@ -135,7 +151,9 @@ export const Avatar = ({ variant, place, emotion, activity, onReady, onFail }: {
   }, [variant, place]);
 
   useFrame(({ camera, clock }, dt) => {
-    if (cast && seat.current) cast.rig.update(dt, clock.elapsedTime, state.current.emotion, state.current.activity, seat.current, camera.position);
+    if (cast && seat.current) {
+      cast.rig.update(dt, clock.elapsedTime, state.current.emotion, state.current.activity, seat.current, camera.position, speechLevelRef?.current ?? null);
+    }
   });
 
   return (
