@@ -10,24 +10,49 @@ type V3 = [number, number, number];
 // Riêng nhân vật VALID và MPFB (dựng tư thế hoàn toàn bằng IK), bàn tay đặt theo ba thông số:
 // at: vị trí dọc đùi (0 sát hông, 1 đầu gối), lap: mức đưa hai tay vào giữa lòng đặt chồng lên nhau,
 // grip: độ co ngón (1 là bàn tay thả lỏng tự nhiên, lớn hơn là bấu, nắm).
-interface Pose { left: V3; right: V3; aimL: V3; aimR: V3; lean: number; shoulders: number; contact: number; away: [number, number]; at: number; lap: number; grip: number; tilt: number }
+// back: mức ngồi tựa lưng ghế (0 ngồi mép ghế, 1 lùi sâu vào và ngả lưng), chỉ có tác dụng ở ghế có lưng tựa đủ sâu.
+interface Pose { left: V3; right: V3; aimL: V3; aimR: V3; lean: number; shoulders: number; contact: number; away: [number, number]; at: number; lap: number; grip: number; tilt: number; back: number }
 const OUT: V3 = [.28, -.1, 1], IN: V3 = [-.85, -.1, .5];
 const mirror = ([x, y, z]: V3): V3 => [-x, y, z];
 const POSES: Record<Emotion, Pose> = {
-  NEUTRAL: { left: [.09, .575, .22], right: [-.03, .595, .25], aimL: IN, aimR: mirror(IN), lean: .03, shoulders: 0, contact: .72, away: [.3, .12], at: .44, lap: .65, grip: 1, tilt: .05 },
-  ANXIOUS: { left: [.04, .585, .25], right: [-.05, .605, .26], aimL: IN, aimR: mirror(IN), lean: .1, shoulders: .05, contact: .45, away: [.34, .28], at: .42, lap: 1, grip: 1.25, tilt: .02 },
-  SAD: { left: [.07, .57, .21], right: [-.08, .58, .21], aimL: IN, aimR: mirror(IN), lean: .24, shoulders: -.03, contact: .28, away: [.16, .42], at: .4, lap: .9, grip: .9, tilt: .07 },
-  TENSE: { left: [.17, .6, .34], right: [-.17, .6, .34], aimL: OUT, aimR: mirror(OUT), lean: .12, shoulders: .09, contact: .6, away: [.22, .08], at: .56, lap: 0, grip: 1.1, tilt: 0 },
-  RELIEVED: { left: [.2, .59, .2], right: [-.13, .58, .25], aimL: OUT, aimR: mirror(OUT), lean: -.07, shoulders: -.03, contact: .8, away: [.26, .1], at: .46, lap: .2, grip: .95, tilt: .07 },
-  HESITANT: { left: [.13, .58, .23], right: [.05, .6, .25], aimL: IN, aimR: mirror(IN), lean: .05, shoulders: .03, contact: .4, away: [.38, .2], at: .42, lap: .85, grip: 1.15, tilt: .08 },
-  ANGRY: { left: [.17, .6, .34], right: [-.17, .6, .34], aimL: OUT, aimR: mirror(OUT), lean: .14, shoulders: .1, contact: .7, away: [.2, .06], at: .58, lap: 0, grip: 1.2, tilt: -.01 },
+  NEUTRAL: { left: [.09, .575, .22], right: [-.03, .595, .25], aimL: IN, aimR: mirror(IN), lean: .03, shoulders: 0, contact: .72, away: [.3, .12], at: .44, lap: .65, grip: 1, tilt: .05, back: .6 },
+  ANXIOUS: { left: [.04, .585, .25], right: [-.05, .605, .26], aimL: IN, aimR: mirror(IN), lean: .1, shoulders: .05, contact: .45, away: [.34, .28], at: .42, lap: 1, grip: 1.25, tilt: .02, back: 0 },
+  SAD: { left: [.07, .57, .21], right: [-.08, .58, .21], aimL: IN, aimR: mirror(IN), lean: .24, shoulders: -.03, contact: .28, away: [.16, .42], at: .4, lap: .9, grip: .9, tilt: .07, back: .45 },
+  TENSE: { left: [.17, .6, .34], right: [-.17, .6, .34], aimL: OUT, aimR: mirror(OUT), lean: .12, shoulders: .09, contact: .6, away: [.22, .08], at: .56, lap: 0, grip: 1.1, tilt: 0, back: 0 },
+  RELIEVED: { left: [.1, .575, .22], right: [-.04, .59, .25], aimL: IN, aimR: mirror(IN), lean: -.07, shoulders: -.03, contact: .8, away: [.26, .1], at: .46, lap: .2, grip: .95, tilt: .07, back: 1 },
+  HESITANT: { left: [.13, .58, .23], right: [.05, .6, .25], aimL: IN, aimR: mirror(IN), lean: .05, shoulders: .03, contact: .4, away: [.38, .2], at: .42, lap: .85, grip: 1.15, tilt: .08, back: .25 },
+  ANGRY: { left: [.17, .6, .34], right: [-.17, .6, .34], aimL: OUT, aimR: mirror(OUT), lean: .14, shoulders: .1, contact: .7, away: [.2, .06], at: .58, lap: 0, grip: 1.2, tilt: -.01, back: 0 },
 };
 const THINK_AWAY: [number, number] = [.42, -.16];
 
+// Cử chỉ nhỏ chen vào lúc ngồi, để người không bất động như ma-nơ-canh và không lặp lại một dáng suốt buổi.
+// clasp: đan hai bàn tay, nắm chặt hơn; rub: xoa hai tay vào nhau; slide: vuốt tay dọc đùi; ear: đưa tay chạm tai, vén tóc;
+// shift: đổi trọng tâm, nhích người; chin: chống cằm lúc suy nghĩ; open: ngửa bàn tay lúc đang nói.
+type GestureKind = 'clasp' | 'rub' | 'slide' | 'ear' | 'shift' | 'chin' | 'open';
+const GESTURES: Record<Emotion, Partial<Record<GestureKind, number>>> = {
+  NEUTRAL: { slide: 2, shift: 2, clasp: 1, ear: 1 },
+  ANXIOUS: { rub: 3, clasp: 3, ear: 1, shift: 1 },
+  SAD: { clasp: 2, shift: 1, slide: 1 },
+  TENSE: { rub: 2, shift: 2 },
+  RELIEVED: { shift: 2, slide: 2, ear: 1 },
+  HESITANT: { ear: 2, clasp: 2, rub: 1 },
+  ANGRY: { shift: 2 },
+};
+// Thời gian giữ cử chỉ (giây) và độ co ngón của bàn tay làm cử chỉ
+const GESTURE_HOLD: Record<GestureKind, [number, number]> = { clasp: [3.5, 1.45], rub: [2.6, 1.1], slide: [1.6, .9], ear: [1.5, .7], shift: [3, 1], chin: [4, 1.45], open: [1.8, .45] };
+const pickGesture = (weights: Partial<Record<GestureKind, number>>): GestureKind | null => {
+  const list = Object.entries(weights) as [GestureKind, number][];
+  let r = Math.random() * list.reduce((n, [, w]) => n + w, 0);
+  for (const [k, w] of list) if ((r -= w) <= 0) return k;
+  return null;
+};
+const ease = (x: number) => { const c = THREE.MathUtils.clamp(x, 0, 1); return c * c * (3 - 2 * c); };
+
 // Mỗi cảm xúc chọn một động tác ngồi có sẵn làm nền cho thân và đầu, phần tay do IK đảm nhiệm.
-const CLIP: Record<Emotion, string> = { NEUTRAL: 'breathe', ANXIOUS: 'breathe', SAD: 'neutral', TENSE: 'waiting', RELIEVED: 'relaxed', HESITANT: 'breathe', ANGRY: 'waiting' };
+// Clip "relaxed" của Rocketbox khom vai, chống hai tay rộng lên đầu gối, trông như sắp đứng dậy; nhẹ nhõm thì ngồi thở đều và tựa lưng.
+const CLIP: Record<Emotion, string> = { NEUTRAL: 'breathe', ANXIOUS: 'breathe', SAD: 'neutral', TENSE: 'waiting', RELIEVED: 'breathe', HESITANT: 'breathe', ANGRY: 'waiting' };
 // Nhân vật mượn chuyển động Rocketbox chỉ nhận phần thân và đầu, nên dùng được cả clip bồn chồn (tay do IK giữ trên đùi)
-const MOTION_CLIP: Record<Emotion, string> = { ...CLIP, ANXIOUS: 'anxious', HESITANT: 'thoughtful' };
+const MOTION_CLIP: Record<Emotion, string> = { ...CLIP, ANXIOUS: 'anxious', HESITANT: 'thoughtful', RELIEVED: 'relaxed' };
 
 const FACE: Record<Emotion, Record<string, number>> = {
   NEUTRAL: { MouthSmile: .06 },
@@ -176,9 +201,17 @@ export class Rig {
   private lid = 0;
   private face: Record<string, number> = {};
   private restHead = new THREE.Vector3();
-  private restEye = new THREE.Vector3();
+  // Mỗi mắt một hướng gốc: nhân vật nam VALID có xương mắt trái, phải xoay khác nhau ở tư thế gốc
+  private restEyeR = new THREE.Vector3();
+  private restEyeL = new THREE.Vector3();
   private blink = { next: 2, t: 0, again: false };
-  private hands = { l: new THREE.Vector3(), r: new THREE.Vector3(), aimL: new THREE.Vector3(), aimR: new THREE.Vector3(), lean: 0, shoulders: 0, at: .45, lap: 0, grip: 1, tilt: 0 };
+  private hands = { l: new THREE.Vector3(), r: new THREE.Vector3(), aimL: new THREE.Vector3(), aimR: new THREE.Vector3(), lean: 0, shoulders: 0, at: .45, lap: 0, grip: 1, tilt: 0, back: 0 };
+  // Cử chỉ đang làm: weight là độ đưa tay tới tư thế cử chỉ (0..1), side là bên đổi trọng tâm
+  private gesture: { kind: GestureKind | null; t: number; dur: number; next: number; side: number; weight: number } = { kind: null, t: 0, dur: 0, next: 4 + Math.random() * 4, side: 1, weight: 0 };
+  private rootZ = 0;
+  // Tỷ lệ vóc người so với người lớn 1,7 m, để khoảng cách cử chỉ (tay tới cằm, tới tai) co theo trẻ em
+  private body = 1;
+  private noRaise = false;
   private gaze = { yaw: 0, pitch: 0, eyeYaw: 0, eyePitch: 0, wantYaw: 0, wantPitch: 0, next: 0, microYaw: 0, microPitch: 0, microNext: 0 };
   private speech = { t: 0, viseme: '', value: 0, nod: 0, nodNext: 3 };
   private placed = false;
@@ -186,12 +219,15 @@ export class Rig {
 
   // legs: tỷ lệ chân so với người lớn, để bàn chân trẻ em đặt gần ghế hơn và chạm sàn
   // motion: chuyển động Rocketbox mượn cho nhân vật không có động tác riêng (xem motion.ts)
-  constructor(private root: THREE.Object3D, clips: THREE.AnimationClip[], height: number, hip: V3, kit: 'rocketbox' | 'valid' | 'mpfb' = 'rocketbox', private legs = 1, private motion?: Motion) {
+  // recline: khoảng hông được lùi sâu vào ghế khi ngồi tựa lưng (m), 0 với ghế không có chỗ tựa
+  constructor(private root: THREE.Object3D, clips: THREE.AnimationClip[], height: number, hip: V3, kit: 'rocketbox' | 'valid' | 'mpfb' = 'rocketbox', private legs = 1, private motion?: Motion, private recline = 0) {
+    this.body = height / 1.7;
+    this.rootZ = root.position.z;
     // VALID và MPFB đều tính bằng mét, không có động tác nền, tư thế ngồi dựng hoàn toàn bằng IK
     const valid = kit !== 'rocketbox';
     const mpfb = kit === 'mpfb';
-    if (valid) { this.shoulderDrop = -.12; this.clavicleSign = -1; this.ownThigh = true; this.lid = .1; }
-    if (mpfb) { this.warmth = .16; this.lid = .2; }
+    if (valid) { this.shoulderDrop = -.17; this.clavicleSign = -1; this.ownThigh = true; this.lid = .1; }
+    if (mpfb) { this.warmth = .16; this.lid = .2; this.noRaise = true; }
     this.posed = clips.length > 0;
     this.mixer = new THREE.AnimationMixer(root);
     this.actions = Object.fromEntries(clips.map(clip => [clip.name, this.mixer.clipAction(clip)]));
@@ -247,11 +283,13 @@ export class Rig {
       const forward = new THREE.Vector3(0, 0, 1);
       root.userData.rest = {
         head: forward.clone().applyQuaternion(this.bones.Head.getWorldQuaternion(new THREE.Quaternion()).invert()),
-        eye: forward.clone().applyQuaternion(this.bones.REye.getWorldQuaternion(new THREE.Quaternion()).invert()),
+        eyeR: forward.clone().applyQuaternion(this.bones.REye.getWorldQuaternion(new THREE.Quaternion()).invert()),
+        eyeL: forward.clone().applyQuaternion(this.bones.LEye.getWorldQuaternion(new THREE.Quaternion()).invert()),
       };
     }
     this.restHead.copy(root.userData.rest.head);
-    this.restEye.copy(root.userData.rest.eye);
+    this.restEyeR.copy(root.userData.rest.eyeR);
+    this.restEyeL.copy(root.userData.rest.eyeL);
 
     // Đặt hông đúng vào mặt đệm ghế theo tư thế ngồi
     const pose = this.actions.breathe;
@@ -430,7 +468,7 @@ export class Rig {
     const toDir = (v: THREE.Vector3) => v.clone().transformDirection(seat.matrixWorld);
     if (!this.placed) {
       h.l.set(...pose.left); h.r.set(...pose.right); h.aimL.set(...pose.aimL); h.aimR.set(...pose.aimR); h.lean = pose.lean; h.shoulders = pose.shoulders;
-      h.at = pose.at; h.lap = pose.lap; h.grip = pose.grip; h.tilt = pose.tilt;
+      h.at = pose.at; h.lap = pose.lap; h.grip = pose.grip; h.tilt = pose.tilt; h.back = pose.back;
       this.placed = true;
     }
     const k = damp(2.6, dt);
@@ -443,6 +481,33 @@ export class Rig {
     h.at += (pose.at - h.at) * kh; h.lap += (pose.lap - h.lap) * kh; h.grip += (pose.grip - h.grip) * kh;
     // Đầu nghiêng nhẹ khi lắng nghe là dấu hiệu đang chú ý, cảm thông
     h.tilt += (pose.tilt + (activity === 'listening' ? .04 : 0) - h.tilt) * damp(1.2, dt);
+    // Lùi vào tựa lưng hay nhích ra mép ghế là thay đổi cả người, chậm hơn mọi thứ khác
+    h.back += (pose.back - h.back) * damp(.7, dt);
+    const back = h.back * this.recline;
+    // Hông lùi theo trục z của chỗ ngồi; root nằm trong nhóm đã thu phóng nên đổi về đơn vị của mô hình
+    this.root.position.z = this.rootZ - back / this.scale;
+
+    // Cử chỉ: chờ một lúc rồi chọn theo cảm xúc và việc đang làm, đưa tay tới, giữ, rồi trả về
+    const gs = this.gesture;
+    if (gs.kind) {
+      gs.t += dt;
+      // Đổi sang suy nghĩ hoặc đang nói thì kết thúc sớm cử chỉ không hợp
+      const misfit = (activity === 'thinking') !== (gs.kind === 'chin') || (gs.kind === 'open' && !speaking);
+      if (misfit) gs.dur = Math.min(gs.dur, gs.t + .8);
+      if (gs.t >= gs.dur) { gs.kind = null; gs.next = activity === 'thinking' ? .6 : speaking ? 1.2 + Math.random() * 2.5 : 5 + Math.random() * 9; }
+    } else if ((gs.next -= dt) <= 0) {
+      gs.kind = activity === 'thinking' ? 'chin' : speaking && Math.random() < .6 ? 'open' : pickGesture(GESTURES[emotion]);
+      // Áo học sinh MPFB rách lưới ở vai khi giơ tay cao, nên học sinh vuốt đùi thay cho chạm tai
+      if (gs.kind === 'ear' && this.noRaise) gs.kind = 'slide';
+      gs.t = 0;
+      gs.dur = gs.kind ? GESTURE_HOLD[gs.kind][0] * (.8 + Math.random() * .5) + 1.4 : 0;
+      gs.side = Math.random() < .5 ? 1 : -1;
+      if (!gs.kind) gs.next = 3;
+    }
+    // Đưa tay tới trong 0,7 giây, trả về trong 0,8 giây, có tăng tốc và giảm tốc như cử động thật
+    gs.weight = gs.kind ? ease(gs.t / .7) * ease((gs.dur - gs.t) / .8) : 0;
+    const gw = gs.weight, gk = gs.kind;
+    const shiftW = gk === 'shift' ? gw * gs.side : 0;
 
     const right = toDir(new THREE.Vector3(-1, 0, 0)), forward = toDir(new THREE.Vector3(0, 0, 1)), up = new THREE.Vector3(0, 1, 0);
 
@@ -452,12 +517,14 @@ export class Rig {
     const rate = emotion === 'ANXIOUS' || emotion === 'TENSE' ? 2.1 : emotion === 'SAD' ? 1.3 : 1.6;
     const depth = emotion === 'ANXIOUS' || emotion === 'TENSE' ? .75 : emotion === 'RELIEVED' ? 1.25 : 1;
     const breath = Math.sin(t * rate) * depth, shift = Math.sin(t * .23) * .6 + Math.sin(t * .37 + 1) * .4;
-    turn(bones.Pelvis, right, -SLOUCH);
-    turn(bones.Pelvis, forward, HIP_ROLL);
+    // Tựa lưng: xương chậu ngả thêm về sau, cột sống không bù lại hết nên cả thân dựa vào lưng ghế
+    const recl = h.back * (this.recline > 0 ? 1 : 0);
+    turn(bones.Pelvis, right, -SLOUCH - recl * .16);
+    turn(bones.Pelvis, forward, HIP_ROLL + shiftW * .06);
     bones.Pelvis.updateMatrixWorld(true);
-    turn(bones.Spine, right, SLOUCH * .45 + h.lean * .4);
-    turn(bones.Spine1, right, SLOUCH * .3 + h.lean * .35);
-    turn(bones.Spine1, forward, -HIP_ROLL * 1.6 + shift * .014);
+    turn(bones.Spine, right, SLOUCH * .45 + h.lean * .4 + recl * .05);
+    turn(bones.Spine1, right, SLOUCH * .3 + h.lean * .35 + recl * .03 + Math.abs(shiftW) * .03);
+    turn(bones.Spine1, forward, -HIP_ROLL * 1.6 + shift * .014 - shiftW * .09);
     turn(bones.Spine1, up, shift * .012);
     turn(bones.Spine2, right, h.lean * .25 - breath * .022);
     bones.Spine.updateMatrixWorld(true);
@@ -510,12 +577,52 @@ export class Rig {
         target = onThigh.lerp(inLap, h.lap).addScaledVector(outward, sway * sign).addScaledVector(forward, sway * .6).addScaledVector(up, breath * .002);
         dir = thighDir.lerp(lapDir, h.lap).normalize();
       } else {
-        target = toWorld(p.clone().add(a.set(sway, breath * .003, sway * .6)));
+        // Rocketbox đặt tay theo tọa độ chỗ ngồi, nên khi tựa lưng phải lùi tay theo hông
+        target = toWorld(p.clone().add(a.set(sway, breath * .003, sway * .6 - back)));
         dir = toDir(aimP.clone().normalize());
       }
-      const elbow = toWorld(this.ownThigh ? [sign * .3, .7, -.3] : [sign * .42, .78, -.26]);
+      const elbow = toWorld(this.ownThigh ? [sign * .4, .48, -.12 - back] : [sign * .42, .78, -.26 - back]);
+      let across = up.clone().cross(dir).normalize().multiplyScalar(sign);
+      // Cử chỉ: tay phải làm động tác, riêng xoa tay thì cả hai tay cùng làm
+      const acting = gk && gk !== 'shift' && (side === 'R' || gk === 'rub' || gk === 'clasp') ? gw : 0;
+      if (acting > 0) {
+        const outward = toDir(new THREE.Vector3(sign, 0, 0)), s_ = this.body;
+        const head = pos(bones.Head, new THREE.Vector3());
+        let goal: THREE.Vector3 | null = null, goalDir: THREE.Vector3 | null = null, goalAcross: THREE.Vector3 | null = null;
+        if (gk === 'clasp' || gk === 'rub') {
+          // Hai bàn tay khép vào nhau giữa lòng; xoa tay thì tay phải xát qua lại
+          const rub = gk === 'rub' && side === 'R' ? Math.sin(t * 6.5) * .014 * s_ : 0;
+          goal = target.clone().addScaledVector(outward, -.035 * s_ + rub).addScaledVector(up, .015);
+        } else if (gk === 'slide') {
+          // Vuốt dọc đùi về phía đầu gối rồi kéo về
+          goal = target.clone().addScaledVector(forward, .09 * s_).addScaledVector(up, -.012 * s_);
+        } else if (gk === 'open') {
+          // Lật ngửa bàn tay, nhấc lên trước bụng như đang giải thích
+          goal = target.clone().addScaledVector(up, .1 * s_).addScaledVector(forward, .08 * s_).addScaledVector(outward, .03 * s_);
+          goalDir = forward.clone().addScaledVector(outward, -.25).addScaledVector(up, .12).normalize();
+          goalAcross = across.clone().multiplyScalar(-1).addScaledVector(up, .35).normalize();
+        } else if (gk === 'chin') {
+          // Chống cằm: mu ngón tay đỡ dưới cằm, khuỷu buông thấp phía trước
+          goal = head.clone().addScaledVector(forward, .085 * s_).addScaledVector(up, -.16 * s_).addScaledVector(outward, .015);
+          goalDir = up.clone().addScaledVector(forward, .25).addScaledVector(outward, -.25).normalize();
+          goalAcross = outward.clone().multiplyScalar(sign);
+        } else if (gk === 'ear') {
+          // Chạm sau tai, như vén tóc hay gãi nhẹ
+          goal = head.clone().addScaledVector(outward, .09 * s_).addScaledVector(up, -.01 * s_).addScaledVector(forward, .02 * s_);
+          goalDir = up.clone().addScaledVector(forward, -.35).addScaledVector(outward, -.2).normalize();
+          goalAcross = forward.clone().multiplyScalar(-sign);
+        }
+        if (goal) target.lerp(goal, acting);
+        if (goalDir) dir.lerp(goalDir, acting).normalize();
+        if (goalAcross) across.lerp(goalAcross, acting).normalize();
+        if (gk === 'chin' || gk === 'ear') {
+          // Tay đưa lên mặt thì khuỷu ra phía trước và sang bên, không gập ngược ra sau
+          elbow.lerp(toWorld(gk === 'chin' ? [sign * .3, .55, .45] : [sign * .55, .55, .3]), acting);
+        }
+      }
       solve(bones[`${side}_UpperArm`], bones[`${side}_Forearm`], bones[`${side}_Hand`], target, elbow);
-      const across = up.clone().cross(dir).normalize().multiplyScalar(sign);
+      // Hướng ngang của bàn tay phải vuông góc với hướng ngón
+      across = across.addScaledVector(dir, -across.dot(dir)).normalize();
       this.orientHand(bones[`${side}_Hand`], bones[`${side}_Finger1`], bones[`${side}_Finger2`], bones[`${side}_Finger4`], dir, across);
       // Co ngón quanh trục ngang bàn tay, về phía lòng bàn tay
       const curlAxis = across.clone().multiplyScalar(-sign * FINGER_CURL_SIGN);
@@ -524,7 +631,8 @@ export class Rig {
       const own = this.fingers.filter(f => f.side === side);
       if (this.ownThigh) this.closeFingers(own, dir.clone().cross(across).normalize());
       // Bàn tay thả lỏng thì các ngón co dần từ ngón trỏ tới ngón út; đặt hờ trên đùi co ít hơn để đầu ngón không lún vào đùi
-      const relax = this.ownThigh ? THREE.MathUtils.lerp(THIGH_CURL, 1, h.lap) * h.grip : 1;
+      const rest_ = this.ownThigh ? THREE.MathUtils.lerp(THIGH_CURL, 1, h.lap) * h.grip : 1;
+      const relax = acting > 0 && gk ? THREE.MathUtils.lerp(rest_, GESTURE_HOLD[gk][1], acting) : rest_;
       own.forEach((f, i) => {
         const move = f.thumb ? 0 : Math.sin(t * (.9 + (i % 4) * .23) + i * 1.7 + sign) * fidget * Math.max(0, Math.sin(t * .35 + sign * 1.3));
         const cascade = f.thumb ? 1 : 1 + (FINGERS.indexOf(f.name) * .12);
@@ -550,8 +658,8 @@ export class Rig {
     turn(bones.Head, forward, h.tilt + Math.sin(t * .23) * .012);
     bones.Head.updateMatrixWorld(true);
     const eyeTarget = camera.clone().addScaledVector(right, g.eyeYaw * 2.6).addScaledVector(up, -g.eyePitch * 2.6);
-    this.lookAt(bones.REye, this.restEye, eyeTarget, .9);
-    this.lookAt(bones.LEye, this.restEye, eyeTarget, .9);
+    this.lookAt(bones.REye, this.restEyeR, eyeTarget, .9);
+    this.lookAt(bones.LEye, this.restEyeL, eyeTarget, .9);
 
     this.animateFace(dt, emotion, speaking);
     this.animateSpeech(dt, speaking, audioLevel);

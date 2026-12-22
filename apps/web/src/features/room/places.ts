@@ -17,6 +17,8 @@ export interface RoomPlace {
   hip: (height: number) => V3;
   /** Tỷ lệ chân so với người lớn, để bàn chân chạm sàn trước ghế */
   legs: (height: number) => number;
+  /** Hông lùi sâu vào ghế bao nhiêu mét khi ngồi tựa lưng. Ghế học sinh nhỏ, ngồi thẳng nên bằng 0 */
+  recline: number;
   /** Bề ngang khung hình cần chứa ở khoảng cách của nhân vật */
   frameWidth: number;
   /** Cân bằng trắng của đầu dò ánh sáng cho khớp với ảnh nền */
@@ -33,6 +35,7 @@ const school = (p: (typeof baked)['classroom'], loading: string, label: string):
     plate: p.plate, probe: p.probe, cam: p.cam as V3, look: p.look as V3, seat: p.seat, frameWidth: p.frameWidth,
     hip: h => [0, seatY + .085 * h / 1.7, 0],
     legs: h => Math.min(1, h / 1.65),
+    recline: 0,
     white: [1, 1, 1], envIntensity: 1, loading, label,
   };
 };
@@ -40,7 +43,7 @@ const school = (p: (typeof baked)['classroom'], loading: string, label: string):
 export const PLACES: Record<PlaceKey, RoomPlace> = {
   counsel: {
     plate: '/3d/room-plate.webp', probe: '/3d/room-probe.bin', cam: CAM, look: LOOK, seat: SEAT, frameWidth: 2,
-    hip: () => SEAT_HIP, legs: () => 1,
+    hip: () => SEAT_HIP, legs: () => 1, recline: .09,
     // Cùng cân bằng trắng với ảnh nền trong tools/grade-plate.py của prototype
     white: [1.02, .95, 1.06], envIntensity: 1.5,
     loading: 'Đang chuẩn bị phòng tham vấn',

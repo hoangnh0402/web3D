@@ -82,15 +82,25 @@ const dressMpfb = (mesh: THREE.Mesh) => {
       // Da có lớp sheen ấm giả tán xạ dưới da như Hà Linh, bớt vẻ nhựa và bớt ngả cam
       // Da trẻ mịn: bóng mờ rất nhẹ, không lì như đất sét cũng không bóng như nhựa
       return addScatter(new THREE.MeshPhysicalMaterial({
-        name: s.name, color: new THREE.Color(.93, .95, 1.05), map: s.map, normalMap: s.normalMap, normalScale: new THREE.Vector2(.6, .6), roughness: .7, metalness: 0,
-        sheen: .3, sheenColor: new THREE.Color('#FFC9B8'), sheenColorMap: s.map, sheenRoughness: .55, specularIntensity: .4, envMapIntensity: .95,
-      }), .7);
+        name: s.name, color: new THREE.Color(.95, .96, 1.04), map: s.map, normalMap: s.normalMap, normalScale: new THREE.Vector2(.6, .6), roughness: .7, metalness: 0,
+        sheen: .22, sheenColor: new THREE.Color('#FFD2C4'), sheenColorMap: s.map, sheenRoughness: .55, specularIntensity: .4, envMapIntensity: .95,
+        // Tán xạ mạnh làm sống mũi, cánh mũi đỏ ửng như bị cảm; giữ mức vừa đủ để da không lì
+      }), .42);
     }
     if (s.name === 'Human.high-poly') {
       // Mắt có lớp giác mạc bóng ướt: đốm sáng phản chiếu nhỏ làm ánh mắt có hồn, không còn nhìn trân trân
       return new THREE.MeshPhysicalMaterial({
         name: s.name, map: s.map, alphaMap: null, alphaTest: s.alphaTest, transparent: false, roughness: .5, metalness: 0,
         clearcoat: .6, clearcoatRoughness: .06, envMapIntensity: .55, side: THREE.FrontSide,
+      });
+    }
+    if (s.name === 'uniform_top') {
+      // Áo trắng đồng phục: trắng tuyệt đối dưới đèn lớp học bị cháy sáng, mất hết nếp vải, trông như nhựa.
+      // Hạ độ trắng xuống màu vải cotton, làm sâu nếp vải và thêm lớp sheen mờ của sợi vải.
+      return new THREE.MeshPhysicalMaterial({
+        name: s.name, color: new THREE.Color(.84, .845, .83), map: s.map, normalMap: s.normalMap, normalScale: new THREE.Vector2(1.8, 1.8),
+        roughness: .92, metalness: 0, sheen: .5, sheenColor: new THREE.Color('#EDEFF2'), sheenRoughness: .8, specularIntensity: .25, envMapIntensity: .7,
+        side: THREE.FrontSide,
       });
     }
     const thin = s.alphaTest > 0;
@@ -141,7 +151,7 @@ export const Avatar = ({
         else dressSkin(mesh);
       });
       const motion = c.motion ? new Motion(c.motion.skeleton, c.motion.clips) : undefined;
-      rig = new Rig(c.scene, c.clips, c.height, place.hip(c.height), c.kit, place.legs(c.height), motion);
+      rig = new Rig(c.scene, c.clips, c.height, place.hip(c.height), c.kit, place.legs(c.height), motion, place.recline);
       setCast({ scene: c.scene, rig });
       onReady();
     }).catch(onFail);
