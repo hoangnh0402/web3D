@@ -460,7 +460,7 @@ export const CaseEditor = ({
           <section className="panel stack">
             <h2>Xem trước thẻ ca</h2>
             <article className="case-card" style={{ maxWidth: 360 }}>
-              <div className="pic" role="img" aria-label={`${ped ? 'Nhân vật' : 'Thân chủ'} ${d.clientName}`} style={{ backgroundImage: `url("${roomImage(d.avatarKey)}")` }} />
+              <div className="pic" role="img" aria-label={`${ped ? 'Nhân vật' : 'Thân chủ'} ${d.clientName}`} style={{ backgroundImage: `url("${roomImage(d.avatarKey, 'NEUTRAL', null, d.clientName)}")` }} />
               <div className="body">
                 <h2>{d.title || 'Ca mới'}</h2>
                 <p className="small muted">{d.summary || 'Chưa có mô tả.'}</p>

@@ -73,6 +73,18 @@ Kiểm thử đầu cuối bằng Playwright cần PostgreSQL dev đang chạy v
 PLAYWRIGHT_CHANNEL=msedge pnpm e2e   # dùng Edge có sẵn; bỏ biến này thì cần `npx playwright install chromium`
 ```
 
+### Các phòng tham vấn
+
+Có năm phòng: cổ điển (từ prototype), nhìn ra vườn, góc thư viện, tham vấn học đường và buổi tối. Mỗi thân chủ luôn ở cùng một phòng, chọn theo tên trong [counsel-rooms.ts](apps/web/src/features/room/counsel-rooms.ts), nên thẻ ca, trang chuẩn bị và mọi lần luyện lại đều khớp nhau. Phụ huynh gặp ở phòng tham vấn học đường, đồng nghiệp ở góc thư viện. Xem thử từng phòng ở `/student/room-preview`.
+
+Dựng lại hoặc thêm phòng (cần Blender 5.2.6, chỉ trên máy dựng), chạy từ `apps/web`:
+
+```bash
+python tools/blender/fetch-counsel-assets.py <thư_mục_raw>          # nội thất, vật liệu CC0 từ Poly Haven, để ngoài repo
+blender -b --factory-startup --python tools/blender/bake-counsel.py -- <thư_mục_raw> public/3d [preview] [tên phòng]
+node tools/render-posters.mjs                                         # chụp lại ảnh thẻ ca, cần `pnpm dev` đang chạy
+```
+
 ### Tình huống sư phạm
 
 Yêu cầu gốc: `knowledge_base/qna2012/SEELAB mở rộng tình huống sư phạm (2).docx`.

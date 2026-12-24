@@ -32,7 +32,7 @@ const HAIRS = ['#2B211C', '#3A2A22', '#1E1A18'];
 const ADULT_TOPS = ['#5B7DB1', '#8C6A9E', '#4F8A7B', '#B26B4F'];
 const JACKETS = ['#3E4A5C', '#6B5A4A', '#4A5A4E'];
 
-const hash = (s: string) => {
+export const hash = (s: string) => {
   let h = 2166136261;
   for (const ch of s) h = Math.imul(h ^ ch.codePointAt(0)!, 16777619);
   return h >>> 0;

@@ -469,6 +469,7 @@ def setup_render():
 
 
 EXPOSURE = 2.8
+SAMPLES = 512
 
 
 def render_plate(name, place):
@@ -485,7 +486,7 @@ def render_plate(name, place):
     scale = .25 if PREVIEW else .5 if DRAFT else 1
     s.render.resolution_x, s.render.resolution_y = round(PLATE_W * scale), round(PLATE_H * scale)
     s.render.resolution_percentage = 100
-    s.cycles.samples = 48 if PREVIEW else 96 if DRAFT else 512
+    s.cycles.samples = 48 if PREVIEW else 96 if DRAFT else SAMPLES
     s.render.image_settings.file_format = 'PNG' if PREVIEW else 'WEBP'
     s.render.image_settings.color_mode = 'RGB'
     s.render.image_settings.quality = 88
@@ -508,7 +509,7 @@ def render_probe(name, place, hide):
     cam.location = V(place['seat']['x'], .95, place['seat']['z'])
     s.camera = cam
     s.render.resolution_x, s.render.resolution_y = PROBE_W, PROBE_H
-    s.cycles.samples = 64 if PREVIEW or DRAFT else 1024
+    s.cycles.samples = 64 if PREVIEW or DRAFT else SAMPLES * 2
     s.render.image_settings.file_format = 'OPEN_EXR'
     s.render.image_settings.color_mode = 'RGB'
     s.render.image_settings.color_depth = '32'
@@ -552,4 +553,5 @@ def main():
         render_probe(name, place, body)
 
 
-main()
+if __name__ == '__main__':
+    main()
