@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { use, useState } from 'react';
+import { use, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertTriangle, MapPin, PlayCircle, UserRound } from 'lucide-react';
 import { COUNTERPART_LABELS, LEARNER_ROLE_LABELS, PEDAGOGY_SKILL_HINTS, SKILL_LABELS, type PedagogySkillCode } from '@lab-fourt/shared';
@@ -10,7 +10,7 @@ import { ApiRequestError } from '@/lib/api';
 import { DIFFICULTY_LABELS, libraryHref, useCase, useStartSession } from '@/lib/sessions';
 import { fmtDue, useMyAssignments } from '@/lib/assignments';
 import { useMe } from '@/lib/auth';
-import { hasWebGL2, roomImage } from '@/features/room/RoomView';
+import { hasWebGL2, preloadRoom, roomImage } from '@/features/room/RoomView';
 
 /** SCR-05 Trang chuẩn bị (FR-CASE-03, FR-SES-01, FR-SAFE-03) */
 export default function PreparePage({ params }: { params: Promise<{ id: string }> }) {
@@ -30,6 +30,10 @@ export default function PreparePage({ params }: { params: Promise<{ id: string }
     me.data?.role === 'STUDENT'
       ? (mine.data ?? []).find((a) => a.caseId === id && a.status === 'OPEN' && (wanted ? a.id === wanted : !a.submission))
       : undefined;
+
+  // Phiên có thể trao đổi riêng luôn mở đầu ở trước lớp, giống ảnh minh họa bên dưới
+  const avatar = c.data?.avatarKey, client = c.data?.clientName, inClass = !!c.data?.pedagogy?.canTalkPrivately;
+  useEffect(() => (avatar && client ? preloadRoom(avatar, inClass ? 'CLASS' : null, client) : undefined), [avatar, client, inClass]);
 
   const running = start.error instanceof ApiRequestError && start.error.status === 409 ? (start.error.data?.sessionId as string | undefined) : undefined;
 

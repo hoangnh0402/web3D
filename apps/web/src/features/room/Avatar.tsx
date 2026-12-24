@@ -1,11 +1,11 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import type { Emotion } from '@lab-fourt/shared';
-import { loadCast, Variant } from './assets';
+import { loadCast, nextFrame, Variant } from './assets';
 import { Activity, Rig } from './rig';
 import { Motion } from './motion';
 import type { RoomPlace } from './places';
@@ -113,6 +113,30 @@ const dressMpfb = (mesh: THREE.Mesh) => {
   mesh.material = Array.isArray(mesh.material) ? dressed : dressed[0];
 };
 
+/**
+ * Đưa ảnh lên GPU và biên dịch shader trước khi nhân vật vào cảnh, mỗi khung hình một phần.
+ * Để three.js tự làm ở lần vẽ đầu thì mọi việc dồn vào một khung hình, cả trang đứng hình một đến ba giây.
+ */
+const warmUp = async (gl: THREE.WebGLRenderer, root: THREE.Object3D, camera: THREE.Camera, scene: THREE.Scene, alive: () => boolean) => {
+  // Shader phụ thuộc ánh sáng môi trường, nên đợi đầu dò của phòng nạp xong (tối đa 5 giây nếu tải lỗi)
+  for (const until = performance.now() + 5000; !scene.environment && performance.now() < until && alive();) await nextFrame();
+  const meshes: THREE.Mesh[] = [], maps = new Set<THREE.Texture>();
+  root.traverse(o => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+  const compiling: Promise<unknown>[] = [];
+  for (const mesh of meshes) {
+    if (!alive()) return;
+    compiling.push(gl.compileAsync(mesh, camera, scene));
+    (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(m => Object.values(m).forEach(v => { if ((v as THREE.Texture | null)?.isTexture) maps.add(v as THREE.Texture); }));
+    await nextFrame();
+  }
+  for (const map of maps) {
+    if (!alive()) return;
+    gl.initTexture(map);
+    await nextFrame();
+  }
+  await Promise.all(compiling);
+};
+
 export const Avatar = ({
   variant,
   place,
@@ -132,13 +156,14 @@ export const Avatar = ({
 }) => {
   const [cast, setCast] = useState<{ scene: THREE.Group; rig: Rig } | null>(null);
   const seat = useRef<THREE.Group>(null);
+  const get = useThree(s => s.get);
   const state = useRef({ emotion, activity });
   state.current = { emotion, activity };
 
   useEffect(() => {
     let alive = true;
     let rig: Rig | null = null;
-    loadCast(variant).then(loaded => {
+    loadCast(variant).then(async loaded => {
       if (!alive) return;
       // Mô hình tải về được dùng chung trong bộ nhớ đệm. Mỗi lần dựng lấy một bản sao có khung xương riêng,
       // để tư thế và chỗ ngồi của lần trước (phòng khác, bối cảnh khác) không dính sang lần này.
@@ -147,12 +172,17 @@ export const Avatar = ({
         const mesh = o as THREE.Mesh;
         if (!mesh.isMesh) return;
         mesh.frustumCulled = false;
+        // Không cắt theo khung nhìn, còn thứ tự vẽ lấy theo gốc nhân vật là đủ. Đặt sẵn để three.js khỏi uốn từng đỉnh để đo.
+        if ((mesh as THREE.SkinnedMesh).isSkinnedMesh) (mesh as THREE.SkinnedMesh).boundingSphere = new THREE.Sphere();
         if (c.kit === 'valid') dressValid(mesh);
         else if (c.kit === 'mpfb') dressMpfb(mesh);
         else dressSkin(mesh);
       });
       const motion = c.motion ? new Motion(c.motion.skeleton, c.motion.clips) : undefined;
       rig = new Rig(c.scene, c.clips, c.height, place.hip(c.height), c.kit, place.legs(c.height), motion, place.recline);
+      const { gl, camera, scene } = get();
+      await warmUp(gl, c.scene, camera, scene, () => alive);
+      if (!alive) return;
       setCast({ scene: c.scene, rig });
       onReady();
     }).catch(onFail);

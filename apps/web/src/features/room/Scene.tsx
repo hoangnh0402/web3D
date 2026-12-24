@@ -59,18 +59,23 @@ const CameraRig = ({ place, base, yawRef, pitchRef, range }: { place: RoomPlace;
 // Máy chỉ xoay tại chỗ nên phối cảnh giữ đúng ở mọi góc nhìn.
 const PLATE_DIST = 14;
 const Backplate = ({ plate, base, onReady }: { plate: string; base: THREE.Camera; onReady: () => void }) => {
-  const { gl } = useThree();
+  const gl = useThree(s => s.gl);
   const [map, setMap] = useState<THREE.Texture | null>(null);
   useEffect(() => {
     let alive = true;
-    new THREE.TextureLoader().loadAsync(plate).then(t => {
-      if (!alive) return;
+    let t: THREE.Texture | null = null;
+    // Ảnh nền 5 triệu điểm ảnh: giải mã ở luồng nền, để luồng chính chỉ còn việc đưa lên GPU
+    new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }).loadAsync(plate).then(image => {
+      if (!alive) { image.close(); return; }
+      t = new THREE.Texture(image);
+      t.flipY = false;
       t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = gl.capabilities.getMaxAnisotropy();
+      t.needsUpdate = true;
+      gl.initTexture(t);
       setMap(t);
       onReady();
     });
-    return () => { alive = false; };
+    return () => { alive = false; if (t) { t.dispose(); (t.image as ImageBitmap).close(); } };
     // Ảnh nền chỉ tải một lần cho mỗi renderer và phòng, không phụ thuộc callback của cha
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gl, plate]);
@@ -82,12 +87,35 @@ const Backplate = ({ plate, base, onReady }: { plate: string; base: THREE.Camera
 
 // Ánh sáng thật đo tại chỗ ngồi của nhân vật, cùng lần dựng với ảnh nền, nên nhân vật hòa vào căn phòng.
 const PROBE = { w: 256, h: 128 };
+
+/**
+ * Biên dịch trước shader lọc ánh sáng của PMREM. fromEquirectangular biên dịch nó ngay trên luồng chính, đứng hình hơn nửa giây
+ * ở lần đầu trên mỗi máy. three.js chưa có hàm công khai cho việc này nên phải dùng thành phần nội bộ của bản 0.186.1 đang ghim;
+ * nếu bản sau đổi tên thì chỉ mất phần làm trước này, kết quả vẫn đúng.
+ */
+const precompile = async (gl: THREE.WebGLRenderer, pmrem: THREE.PMREMGenerator) => {
+  const inner = pmrem as unknown as { _setSize?: (n: number) => void; _allocateTargets?: () => THREE.WebGLRenderTarget; _ggxMaterial?: THREE.Material | null; _lodMeshes?: THREE.Mesh[] };
+  if (!inner._setSize || !inner._allocateTargets) return;
+  inner._setSize(PROBE.w / 4);
+  const target = inner._allocateTargets();
+  const shape = inner._lodMeshes?.[0]?.geometry;
+  if (inner._ggxMaterial && shape) {
+    // Shader phụ thuộc đích vẽ và thuộc tính của lưới, nên biên dịch với đúng đích và đúng lưới sẽ dùng
+    const before = gl.getRenderTarget();
+    gl.setRenderTarget(target);
+    const done = gl.compileAsync(new THREE.Mesh(shape, inner._ggxMaterial), new THREE.OrthographicCamera());
+    gl.setRenderTarget(before);
+    await done;
+  }
+  target.dispose();
+};
 const Environment = ({ probe, white, intensity }: { probe: string; white: readonly number[]; intensity: number }) => {
   const { gl, scene } = useThree();
   useEffect(() => {
     let alive = true;
     let env: THREE.Texture | null = null;
-    fetch(probe).then(r => r.arrayBuffer()).then(buf => {
+    const pmrem = new THREE.PMREMGenerator(gl);
+    Promise.all([fetch(probe).then(r => r.arrayBuffer()), precompile(gl, pmrem)]).then(([buf]) => {
       if (!alive) return;
       const src = new Uint16Array(buf), data = new Float32Array(PROBE.w * PROBE.h * 4);
       for (let i = 0; i < PROBE.w * PROBE.h; i++) {
@@ -98,13 +126,11 @@ const Environment = ({ probe, white, intensity }: { probe: string; white: readon
       hdr.mapping = THREE.EquirectangularReflectionMapping;
       hdr.minFilter = hdr.magFilter = THREE.LinearFilter;
       hdr.needsUpdate = true;
-      const pmrem = new THREE.PMREMGenerator(gl);
       env = pmrem.fromEquirectangular(hdr).texture;
       scene.environment = env;
       scene.environmentIntensity = intensity;
       hdr.dispose();
-      pmrem.dispose();
-    });
+    }).finally(() => pmrem.dispose());
     return () => { alive = false; env?.dispose(); scene.environment = null; };
   }, [gl, scene, probe, white, intensity]);
   return null;
@@ -164,6 +190,8 @@ export default function Scene({ variant, emotion, activity, speechLevelRef, post
         frameloop="demand"
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
+          // Đọc log shader bắt luồng chính đợi trình điều khiển đồ họa. Chỉ cần khi phát triển.
+          gl.debug.checkShaderErrors = process.env.NODE_ENV !== 'production';
           gl.toneMapping = THREE.NeutralToneMapping;
           gl.toneMappingExposure = 1;
           gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mounted.current) onLost?.(); });

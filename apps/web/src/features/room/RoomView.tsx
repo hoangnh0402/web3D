@@ -8,6 +8,7 @@ import { placeOf } from './characters';
 import { counselRoomOf, type CounselRoom } from './counsel-rooms';
 import type { Activity } from './rig';
 import type { Variant } from './assets';
+import type { PlaceKey } from './places';
 
 // Chỉ khai báo kiểu từ assets.ts: tệp đó kéo theo three.js, phải để dành cho phần tải chậm
 const SEATED: readonly Variant[] = ['a', 'b', 'c', 'pam', 'paf', 'com', 'cof', 'k1m', 'k1f', 'k2m', 'k2f', 'k3m', 'k3f'];
@@ -26,6 +27,33 @@ export const roomImage = (variant: AvatarKey, emotion: Emotion = 'NEUTRAL', sett
 
 // Three.js chỉ chạy ở trình duyệt và nặng, nên chỉ tải khi trang thật sự cần phòng 3D
 const Scene = dynamic(() => import('./Scene'), { ssr: false });
+
+/** Phòng 3D mà nhân vật sẽ ngồi */
+const placeFor = (variant: Variant, setting: TalkSetting | null, seed: string, room?: CounselRoom): PlaceKey => {
+  // Học sinh MPFB ngồi trong lớp học hoặc góc lớp; phụ huynh gặp ở phòng tham vấn học đường, đồng nghiệp ở góc thư viện
+  const where = isPedagogyAvatar(variant) ? placeOf(variant, setting) : null;
+  if (where === 'classroom' || where === 'corner') return where;
+  return room ?? (where ? (variant.startsWith('pa') ? 'school' : 'library') : counselRoomOf(seed));
+};
+
+/**
+ * Tải sẵn mã 3D, nhân vật và ảnh nền trong lúc sinh viên còn đọc trang chuẩn bị, để vào phòng là có ngay.
+ * Trả về hàm hủy. Lỗi được bỏ qua: vào phòng sẽ tải lại như bình thường.
+ */
+export const preloadRoom = (variant: AvatarKey, setting: TalkSetting | null, seed: string) => {
+  if (!isSeatedVariant(variant) || !hasWebGL2()) return () => {};
+  const start = () => {
+    void Promise.all([import('./Scene'), import('./assets'), import('./places')])
+      .then(([, { loadCast }, { PLACES }]) => {
+        const { plate, probe } = PLACES[placeFor(variant, setting, seed)];
+        return Promise.all([loadCast(variant), ...[plate, probe].map((url) => fetch(url).then((r) => r.arrayBuffer()))]);
+      })
+      .catch(() => undefined);
+  };
+  // Đợi trang chuẩn bị hiện xong rồi mới tải
+  const timer = window.setTimeout(start, 900);
+  return () => window.clearTimeout(timer);
+};
 
 export const RoomStill = ({
   variant,
@@ -131,9 +159,7 @@ export const RoomStage = memo(function RoomStage({
   const still = <RoomStill variant={variant} emotion={emotion} label={label} setting={setting} seed={seed} room={room} />;
   if (view === '2D') return still;
   if (!isSeatedVariant(variant)) return still;
-  // Học sinh MPFB ngồi trong lớp học hoặc góc lớp; phụ huynh gặp ở phòng tham vấn học đường, đồng nghiệp ở góc thư viện
-  const where = isPedagogyAvatar(variant) ? placeOf(variant, setting) : null;
-  const place = where === 'classroom' || where === 'corner' ? where : (room ?? (where ? (variant.startsWith('pa') ? 'school' : 'library') : counselRoomOf(seed)));
+  const place = placeFor(variant, setting, seed, room);
   return (
     <SceneBoundary fallback={still} onError={onLost}>
       <Scene

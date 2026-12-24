@@ -49,7 +49,8 @@ a { color: var(--navy-700); }
 .shell { position: relative; display: grid; grid-template-columns: 264px minmax(0, 1fr); height: 100%; }
 .side { position: relative; z-index: 2; background: rgba(255, 255, 255, .88); backdrop-filter: blur(16px); border-right: 1px solid var(--line); color: var(--ink-2); display: flex; flex-direction: column; padding: 30px 16px 18px; gap: 26px; min-height: 0; overflow-y: auto; view-transition-name: side; box-shadow: 6px 0 28px rgba(40, 80, 170, .08); }
 .brand { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; }
-.brand-mark { width: 88px; height: 88px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff 55%, #EAF3FF); display: grid; place-items: center; box-shadow: 0 0 0 6px rgba(91, 168, 236, .16), 0 12px 24px rgba(47, 111, 235, .22); animation: float 6s ease-in-out infinite; }
+/* Hiệu ứng lặp mãi, dù rất nhỏ, buộc GPU ghép lại màn hình 60 lần mỗi giây suốt lúc dùng. Nên chỉ chạy vài nhịp rồi đứng yên. */
+.brand-mark { width: 88px; height: 88px; border-radius: 50%; background: radial-gradient(circle at 50% 35%, #fff 55%, #EAF3FF); display: grid; place-items: center; box-shadow: 0 0 0 6px rgba(91, 168, 236, .16), 0 12px 24px rgba(47, 111, 235, .22); animation: float 6s ease-in-out 2; }
 .brand-mark.sm { width: auto; height: auto; background: none; border-radius: 0; box-shadow: none; animation: none; }
 .brand-mark img { display: block; }
 .brand small { display: block; color: var(--ink-3); font-size: 12px; margin-top: 6px; letter-spacing: .02em; }
@@ -301,8 +302,10 @@ table.t .act { text-align: right; white-space: nowrap; }
 .list-row:first-child { padding-top: 0; }
 .list-row b { font-weight: 600; font-size: 16px; color: var(--navy-900); }
 .case-card { background: var(--card); border: 1px solid rgba(255, 255, 255, .55); border-radius: var(--r-l); overflow: hidden; display: flex; flex-direction: column; box-shadow: var(--shadow); backdrop-filter: blur(14px); transition: transform .4s var(--ease), box-shadow .4s var(--ease); }
-.case-card .pic { height: 170px; background: center 36% / 165% no-repeat var(--card-2); transition: background-size .8s var(--ease); }
-.case-card:hover .pic { background-size: 180%; }
+/* Phóng ảnh bằng transform trên lớp giả: đổi background-size buộc vẽ lại cả ảnh ở mọi khung hình, rê chuột bị khựng */
+.case-card .pic { position: relative; overflow: hidden; height: 170px; background: center 36% / 165% no-repeat var(--card-2); }
+.case-card .pic::before { content: ''; position: absolute; inset: 0; background: inherit; transform-origin: 50% 36%; transition: transform .8s var(--ease); }
+.case-card:hover .pic::before { transform: scale(1.09); }
 .case-card .body { padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
 .case-card .foot { margin-top: auto; padding-top: 6px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
 .prep-hero { height: 230px; border-radius: var(--r-l); background: center 34% / cover no-repeat var(--navy-950); box-shadow: var(--shadow-lg); border: 1.5px solid #CFE0FF; }
@@ -321,7 +324,7 @@ table.t .act { text-align: right; white-space: nowrap; }
 .stage-top { position: absolute; z-index: 3; top: calc(14px + env(safe-area-inset-top, 0px)); left: max(14px, env(safe-area-inset-left, 0px)); right: 14px; display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; pointer-events: none; }
 .stage-top > * { pointer-events: auto; }
 .glass { background: rgba(13, 23, 72, .72); color: #E6F0FF; backdrop-filter: blur(10px); border-radius: 999px; padding: 7px 14px; display: inline-flex; gap: 8px; align-items: center; font-size: 13.5px; font-weight: 500; border: 1px solid rgba(255, 255, 255, .12); }
-.glass .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sky); box-shadow: 0 0 10px var(--sky); animation: breathe 2s ease-in-out infinite; }
+.glass .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--sky); box-shadow: 0 0 10px var(--sky); animation: breathe 2s ease-in-out 4; }
 .seg { position: relative; display: inline-flex; background: rgba(13, 23, 72, .72); border-radius: 999px; padding: 4px; backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, .12); }
 .seg button { all: unset; box-sizing: border-box; padding: 5px 14px; border-radius: 999px; color: #E6F0FF; font-size: 13px; font-weight: 600; cursor: pointer; transition: background .3s, color .3s; }
 .seg button[aria-pressed='true'] { background: #fff; color: var(--navy); }
