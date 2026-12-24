@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTF, GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { hideCoveredSkin } from './cloth';
 import { smoothValid } from './smooth';
 
 // a, b, c: ba thân chủ tham vấn. pam, paf, com, cof: phụ huynh và đồng nghiệp của phần Tình huống sư phạm,
@@ -11,7 +12,7 @@ export type Variant = 'a' | 'b' | 'c' | 'pam' | 'paf' | 'com' | 'cof' | 'k1m' | 
 // valid: thư viện VALID (MIT), khung xương HumanIK, 65 biểu cảm khuôn mặt, tư thế ngồi dựng hoàn toàn bằng IK.
 export type Kit = 'rocketbox' | 'valid' | 'mpfb';
 // Tài sản nằm trong public/3d, Next.js phục vụ dạng tệp tĩnh
-const SOURCES = {
+export const SOURCES = {
   f08: '/3d/f08.glb.gz',
   m10: '/3d/m10.glb.gz',
   clipsF: '/3d/clips-f.glb.gz',
@@ -30,7 +31,7 @@ const SOURCES = {
   k3f: '/3d/mpfb-k3f.glb.gz',
 };
 // motion: bộ clip ngồi Rocketbox (nam hoặc nữ) mượn phần thân và đầu cho nhân vật VALID, MPFB (xem motion.ts)
-const CAST: Record<Variant, { model: keyof typeof SOURCES; clips?: keyof typeof SOURCES; motion?: keyof typeof SOURCES; height: number; kit: Kit }> = {
+export const CAST: Record<Variant, { model: keyof typeof SOURCES; clips?: keyof typeof SOURCES; motion?: keyof typeof SOURCES; height: number; kit: Kit }> = {
   a: { model: 'validA', height: 1.58, motion: 'clipsF', kit: 'valid' },
   b: { model: 'm10', clips: 'clipsM', height: 1.7, kit: 'rocketbox' },
   c: { model: 'f08', clips: 'clipsF', height: 1.6, kit: 'rocketbox' },
@@ -75,5 +76,6 @@ export const loadCast = async (v: Variant) => {
   const { model, clips, motion, height, kit } = CAST[v];
   const [m, c, mo] = await Promise.all([load(model), clips ? load(clips) : null, motion ? load(motion) : null]);
   if (kit === 'valid') smoothValid(m.scene);
+  if (kit === 'mpfb') hideCoveredSkin(m.scene);
   return { scene: m.scene, clips: c?.animations ?? [], motion: mo ? { skeleton: mo.scene, clips: mo.animations } : null, height, kit };
 };

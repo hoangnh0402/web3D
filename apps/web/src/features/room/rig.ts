@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Emotion } from '@lab-fourt/shared';
+import { BodyShape } from './body';
 import { MOTION_BONES, type Motion } from './motion';
 
 export type Activity = 'idle' | 'listening' | 'thinking' | 'responding';
@@ -7,7 +8,7 @@ type V3 = [number, number, number];
 
 // Tư thế theo cảm xúc, tính trong hệ tọa độ của chỗ ngồi: x+ bên trái nhân vật, z+ phía trước, y tính từ sàn.
 // Ngôn ngữ cơ thể mang phần lớn cảm xúc, nên mỗi trạng thái có chỗ đặt tay và độ nghiêng thân riêng.
-// Riêng nhân vật VALID và MPFB (dựng tư thế hoàn toàn bằng IK), bàn tay đặt theo ba thông số:
+// left, right chỉ còn dùng phần lệch ngang và trước sau; độ cao do mặt đùi thật quyết định (xem body.ts). Bàn tay đặt theo ba thông số:
 // at: vị trí dọc đùi (0 sát hông, 1 đầu gối), lap: mức đưa hai tay vào giữa lòng đặt chồng lên nhau,
 // grip: độ co ngón (1 là bàn tay thả lỏng tự nhiên, lớn hơn là bấu, nắm).
 // back: mức ngồi tựa lưng ghế (0 ngồi mép ghế, 1 lùi sâu vào và ngả lưng), chỉ có tác dụng ở ghế có lưng tựa đủ sâu.
@@ -130,7 +131,11 @@ const THUMB = [-.85, .15, .2];
 // Bàn tay để hờ trên đùi: ngón chùng vừa phải, ôm theo mặt cong của đùi
 const THIGH_CURL = .72;
 
-interface Finger { side: 'L' | 'R'; bone: THREE.Object3D; curl: number; name: string; seg: number; thumb?: boolean }
+// open: góc duỗi hết cỡ khi ngón chạm mặt đùi hoặc bàn tay kia
+interface Finger { side: 'L' | 'R'; bone: THREE.Object3D; curl: number; open: number; name: string; seg: number; thumb?: boolean }
+type Side = 'L' | 'R';
+interface Ball { p: THREE.Vector3; r: number }
+const ROCKETBOX_FINGERS = ['Thumb', 'Index', 'Middle', 'Ring', 'Pinky'];
 
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion();
 const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), d = new THREE.Vector3(), e = new THREE.Vector3(), f = new THREE.Vector3();
@@ -189,10 +194,15 @@ export class Rig {
   // VALID hạ tay từ tư thế chữ T nên cần hạ vai sâu hơn, nếu không vai áo phồng như độn vai.
   private shoulderDrop = -.1;
   private clavicleSign = 1;
-  // VALID vai rộng, tay ngắn hơn Rocketbox: hai tay đặt chồng giữa đùi buộc một tay vắt chéo qua người, khuỷu chìa ra và cổ tay gập.
-  // Nên mỗi tay đặt trên đùi bên mình, ngón hướng về trước, khuỷu buông sát thân.
-  private ownThigh = false;
-  // Bán kính đùi (m) cộng độ dày lòng bàn tay dưới cổ tay: cổ tay nằm trên mặt đùi chứ không lún vào trong
+  // Nhân vật dựng tư thế hoàn toàn bằng IK, ngón tay bắt đầu từ tư thế chữ T nên phải khép và co lại
+  private flatHands = false;
+  // Hình dáng thân, đùi và độ dày cánh tay, bàn tay đo từ lưới thật, để tay nằm trên bề mặt chứ không lún vào
+  private shape!: BodyShape;
+  private arms!: Record<Side, { upper: number[]; fore: number[]; palm: number; finger: number }>;
+  private chains: Record<Side, Record<string, THREE.Object3D[]>> = { L: {}, R: {} };
+  // Góc xoay khuỷu quanh trục vai - cổ tay để tránh thân, làm mượt giữa các khung hình
+  private swivel: Record<Side, number | null> = { L: null, R: null };
+  // Ước lượng ban đầu của độ cao cổ tay trên trục đùi (m), sau đó chỉnh theo mặt đùi thật
   private thighTop = .088;
   // Nét cười nhẹ thêm vào các trạng thái không tiêu cực: học sinh trông hiền, dễ gần thay vì mặt đơ
   private warmth = 0;
@@ -226,7 +236,7 @@ export class Rig {
     // VALID và MPFB đều tính bằng mét, không có động tác nền, tư thế ngồi dựng hoàn toàn bằng IK
     const valid = kit !== 'rocketbox';
     const mpfb = kit === 'mpfb';
-    if (valid) { this.shoulderDrop = -.17; this.clavicleSign = -1; this.ownThigh = true; this.lid = .1; }
+    if (valid) { this.shoulderDrop = -.17; this.clavicleSign = -1; this.flatHands = true; this.lid = .1; }
     if (mpfb) { this.warmth = .16; this.lid = .2; this.noRaise = true; }
     this.posed = clips.length > 0;
     this.mixer = new THREE.AnimationMixer(root);
@@ -241,7 +251,12 @@ export class Rig {
         if (VALID_BONES[o.name]) this.bones[VALID_BONES[o.name]] = o;
         const m = o.name.match(/^(Left|Right)Hand(Thumb|Index|Middle|Ring|Pinky)([123])$/);
         if (m) fingerBones[`${m[1][0]}${m[2]}${m[3]}`] = o;
-      } else if (o.name.startsWith('Bip01_')) this.bones[o.name.slice(6)] = o;
+      } else if (o.name.startsWith('Bip01_')) {
+        this.bones[o.name.slice(6)] = o;
+        // Ngón Rocketbox: Finger2 là gốc ngón giữa, Finger21 và Finger22 là hai đốt sau
+        const m = o.name.match(/^Bip01_([LR])_Finger([0-4])([12]?)$/);
+        if (m) fingerBones[`${m[1]}${ROCKETBOX_FINGERS[+m[2]]}${m[3] ? +m[3] + 1 : 1}`] = o;
+      }
       const mesh = o as THREE.Mesh;
       if (mesh.isMesh && mesh.morphTargetDictionary) {
         Object.entries(mesh.morphTargetDictionary).forEach(([name, i]) => {
@@ -256,14 +271,24 @@ export class Rig {
         });
       }
     });
+    (['L', 'R'] as const).forEach(side => ROCKETBOX_FINGERS.forEach(name => {
+      const chain = [1, 2, 3].map(j => fingerBones[`${side}${name}${j}`]).filter(Boolean);
+      if (chain.length) this.chains[side][name] = chain;
+    }));
+    if (!valid) {
+      // Ngón tay Rocketbox đã có dáng trong clip, chỉ duỗi thêm khi chạm bề mặt
+      (['L', 'R'] as const).forEach(side => Object.entries(this.chains[side]).forEach(([name, chain]) => chain.forEach((bone, j) => {
+        this.fingers.push({ side, bone, curl: 0, open: name === 'Thumb' ? -.25 : [-.45, -.4, -.3][j], name, seg: j + 1, thumb: name === 'Thumb' });
+      })));
+    }
     if (valid) {
       (['L', 'R'] as const).forEach(side => FINGERS.forEach(f => CURL.forEach((curl, j) => {
         const bone = fingerBones[`${side}${f}${j + 1}`];
-        if (bone) this.fingers.push({ side, bone, curl: curl * (f === 'Index' ? .8 : 1) * (f === 'Pinky' ? 1.15 : 1), name: f, seg: j + 1 });
+        if (bone) this.fingers.push({ side, bone, curl: curl * (f === 'Index' ? .8 : 1) * (f === 'Pinky' ? 1.15 : 1), open: -.06, name: f, seg: j + 1 });
       })));
       (['L', 'R'] as const).forEach(side => THUMB.forEach((curl, j) => {
         const bone = fingerBones[`${side}Thumb${j + 1}`];
-        if (bone) this.fingers.push({ side, bone, curl, name: 'Thumb', seg: j + 1, thumb: true });
+        if (bone) this.fingers.push({ side, bone, curl, open: curl - .3, name: 'Thumb', seg: j + 1, thumb: true });
       }));
       // VALID tính bằng mét, đo chiều cao thật ở tư thế gốc để đưa về đúng chiều cao nhân vật
       root.updateMatrixWorld(true);
@@ -299,6 +324,34 @@ export class Rig {
     const pelvis = this.bones.Pelvis.getWorldPosition(new THREE.Vector3());
     this.offset = [hip[0] - pelvis.x * this.scale, hip[1] - pelvis.y * this.scale, hip[2] - pelvis.z * this.scale];
     pose?.stop();
+    this.measureArms();
+  }
+
+  /** Đo thân, đùi và độ dày cánh tay, lòng bàn tay từ lưới, một lần lúc dựng */
+  private measureArms() {
+    const shape = this.shape = new BodyShape(this.root, this.bones), at = (n: string) => pos(this.bones[n], new THREE.Vector3());
+    const measure = (side: Side) => {
+      const wrist = at(`${side}_Hand`), dir = at(`${side}_Finger2`).sub(wrist), len = dir.length();
+      dir.divideScalar(len);
+      const across = at(`${side}_Finger4`).sub(at(`${side}_Finger1`));
+      const back = dir.clone().cross(across).normalize().multiplyScalar(side === 'L' ? 1 : -1);
+      // Độ dày lòng bàn tay tính từ xương xuống mặt da, chỉ lấy phần từ cổ tay tới gốc ngón
+      const pts = shape.points(`${side}_Hand`), below: number[] = [], q = new THREE.Vector3();
+      for (let i = 0; i < pts.length; i += 3) {
+        q.set(pts[i], pts[i + 1], pts[i + 2]).sub(wrist);
+        const t = q.dot(dir) / len;
+        if (t > .15 && t < 1) below.push(-q.dot(back));
+      }
+      below.sort((x, y) => x - y);
+      const toWorld = (list: number[]) => list.map(r => r * this.scale);
+      return {
+        upper: toWorld(shape.profile(`${side}_UpperArm`, at(`${side}_UpperArm`), at(`${side}_Forearm`))),
+        fore: toWorld(shape.profile(`${side}_Forearm`, at(`${side}_Forearm`), wrist)),
+        palm: THREE.MathUtils.clamp((below[Math.floor(below.length * .85)] ?? 0) * this.scale, .01, .024),
+        finger: .0085 * Math.max(this.body, .8),
+      };
+    };
+    this.arms = { L: measure('L'), R: measure('R') };
   }
 
   private setMorph(key: string, value: number) {
@@ -416,6 +469,81 @@ export class Rig {
     const want = across.clone(); want.addScaledVector(axis, -want.dot(axis)).normalize();
     turn(hand, axis, Math.atan2(cur.clone().cross(want).dot(axis), cur.dot(want)));
     hand.updateMatrixWorld(true);
+  }
+
+  /** Các quả cầu bao bàn tay ở tư thế hiện tại. palm: chỉ lấy cổ tay và lòng bàn tay, chưa tính ngón */
+  private handBalls(side: Side, only?: 'palm' | string): Ball[] {
+    const out: Ball[] = [], arm = this.arms[side], wrist = pos(this.bones[`${side}_Hand`], new THREE.Vector3());
+    const chains = this.chains[side];
+    if (!only || only === 'palm') {
+      out.push({ p: wrist, r: arm.palm });
+      FINGERS.forEach(name => {
+        const k = chains[name]?.[0];
+        if (!k) return;
+        const knuckle = pos(k, new THREE.Vector3());
+        out.push({ p: wrist.clone().lerp(knuckle, .5), r: arm.palm }, { p: knuckle, r: arm.palm * .9 });
+      });
+      if (only) return out;
+    }
+    Object.entries(chains).forEach(([name, chain]) => {
+      if (only && only !== name) return;
+      const j = chain.map(o => pos(o, new THREE.Vector3()));
+      if (j.length < 2) return;
+      const tip = j[j.length - 1].clone().lerp(j[j.length - 2], -.8);
+      [...j.slice(1), tip].forEach((p, i) => { out.push({ p: p.clone().lerp(j[i], .5), r: arm.finger }, { p, r: arm.finger }); });
+    });
+    return out;
+  }
+
+  /** Cần nhấc điểm p lên bao nhiêu để nằm trên mặt đùi và trên các quả cầu của bàn tay kia */
+  private liftOf(b: Ball, under: Ball[]) {
+    let need = this.shape.lift(b.p, b.r);
+    for (const o of under) {
+      const R = b.r + o.r, dx = b.p.x - o.p.x, dz = b.p.z - o.p.z, h2 = R * R - dx * dx - dz * dz;
+      if (h2 > 0) need = Math.max(need, o.p.y + Math.sqrt(h2) - b.p.y);
+    }
+    return need;
+  }
+
+  /** Chọn góc khuỷu gần dáng tự nhiên nhất mà cánh tay không chạm thân và đùi, rồi giải IK. Trả về độ lún còn lại của cẳng tay. */
+  private bendArm(side: Side, target: THREE.Vector3, pole: THREE.Vector3, k: number) {
+    const [upper, fore, hand] = ['UpperArm', 'Forearm', 'Hand'].map(n => this.bones[`${side}_${n}`]);
+    const S = pos(upper, new THREE.Vector3()), E = pos(fore, new THREE.Vector3()), H = pos(hand, new THREE.Vector3());
+    const l1 = S.distanceTo(E), l2 = E.distanceTo(H), dir = target.clone().sub(S);
+    const dist = THREE.MathUtils.clamp(dir.length(), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3);
+    dir.normalize();
+    const x = (l1 * l1 - l2 * l2 + dist * dist) / (2 * dist), h = Math.sqrt(Math.max(l1 * l1 - x * x, 0));
+    const W = S.clone().addScaledVector(dir, dist), mid = S.clone().addScaledVector(dir, x);
+    const e1 = pole.clone().sub(S);
+    e1.addScaledVector(dir, -e1.dot(dir)).normalize();
+    const e2 = dir.clone().cross(e1), joint = new THREE.Vector3(), p = new THREE.Vector3(), arm = this.arms[side], { torso, thighs } = this.shape;
+    const elbowAt = (phi: number) => joint.copy(mid).addScaledVector(e1, Math.cos(phi) * h).addScaledVector(e2, Math.sin(phi) * h);
+    const cost = (phi: number) => {
+      elbowAt(phi);
+      let sum = 0;
+      // Nách luôn chạm thân nên bắp tay chỉ xét từ giữa trở xuống
+      for (let i = 2; i < 5; i++) sum += Math.max(0, torso.depth(p.copy(S).lerp(joint, i / 4), arm.upper[i] + .004)) ** 2;
+      for (let i = 0; i < 5; i++) {
+        p.copy(joint).lerp(W, i / 4);
+        sum += Math.max(0, torso.depth(p, arm.fore[i] + .006)) ** 2;
+        if (i < 4) sum += Math.max(0, thighs.L.depth(p, arm.fore[i]), thighs.R.depth(p, arm.fore[i])) ** 2;
+      }
+      return sum * 900 + phi * phi * .012;
+    };
+    let best = 0, low = Infinity;
+    for (let i = -8; i <= 8; i++) { const c = cost(i * .2); if (c < low) { low = c; best = i * .2; } }
+    for (let step = .1; step > .01; step /= 2) for (const phi of [best - step, best + step]) { const c = cost(phi); if (c < low) { low = c; best = phi; } }
+    const prev = this.swivel[side];
+    const phi = prev === null ? best : prev + (best - prev) * k;
+    solve(upper, fore, hand, target, elbowAt(phi).clone());
+    let push = 0;
+    elbowAt(phi);
+    // Phần cẳng tay còn chạm bụng: đưa cổ tay ra trước đủ để điểm đó thoát ra, điểm càng gần khuỷu càng cần đưa nhiều
+    for (let i = 1; i < 5; i++) {
+      const d = torso.depth(p.copy(joint).lerp(W, i / 4), arm.fore[i] + .004);
+      if (d > 0) push = Math.max(push, d / Math.max(i / 4, .5));
+    }
+    return { push, phi };
   }
 
   // Tư thế gốc chữ T xòe rộng các ngón. Khép ngón trỏ, áp út, út về phía ngón giữa (quay quanh pháp tuyến lòng bàn tay),
@@ -540,6 +668,27 @@ export class Rig {
       aim(foot, along, forward.clone().multiplyScalar(.9).addScaledVector(up, -.42).addScaledVector(right, -sign * .12));
     });
 
+    // Đầu và mắt hướng về người tham vấn, kèm các nhịp liếc đi theo trạng thái.
+    // Phải xong trước hai tay: xương đòn Rocketbox gắn vào cổ, quay đầu sau khi đặt tay sẽ kéo tay lệch khỏi đùi.
+    this.animateGaze(dt, pose, activity);
+    const s = this.speech;
+    s.nodNext -= dt;
+    if (activity === 'listening' && s.nodNext < 0) { s.nod = 1; s.nodNext = 2.6 + Math.random() * 2.4; }
+    s.nod = Math.max(0, s.nod - dt * 1.5);
+    const talkBob = speaking ? Math.sin(t * 3.1) * .018 + Math.sin(t * 1.3) * .012 : 0;
+    const nod = Math.sin(s.nod * Math.PI) * .07;
+    const g = this.gaze;
+    const headTarget = camera.clone().addScaledVector(right, g.yaw * 2.6).addScaledVector(up, -g.pitch * 2.6);
+    this.lookAt(bones.Neck, this.restHead.clone().applyQuaternion(q1.copy(bones.Neck.getWorldQuaternion(new THREE.Quaternion())).invert().multiply(bones.Head.getWorldQuaternion(new THREE.Quaternion()))), headTarget, .35);
+    this.lookAt(bones.Head, this.restHead, headTarget, .62);
+    turn(bones.Head, right, nod + talkBob + Math.sin(t * .4) * .01);
+    turn(bones.Head, up, Math.sin(t * .31) * .012);
+    turn(bones.Head, forward, h.tilt + Math.sin(t * .23) * .012);
+    bones.Head.updateMatrixWorld(true);
+    const eyeTarget = camera.clone().addScaledVector(right, g.eyeYaw * 2.6).addScaledVector(up, -g.eyePitch * 2.6);
+    this.lookAt(bones.REye, this.restEyeR, eyeTarget, .9);
+    this.lookAt(bones.LEye, this.restEyeL, eyeTarget, .9);
+
     // Điểm giữa lòng: giữa mặt trên hai đùi, hơi thấp xuống vì hai bàn tay đặt chồng nằm võng giữa hai đùi
     const thighPoint = (side: 'L' | 'R', at: number) => {
       const hip = pos(bones[`${side}_Thigh`], new THREE.Vector3()), knee = pos(bones[`${side}_Calf`], new THREE.Vector3());
@@ -548,7 +697,11 @@ export class Rig {
       return { hip, along, surface, point: hip.clone().addScaledVector(along, at).addScaledVector(surface, this.thighTop + (.7 - at) * .08) };
     };
     const lapAt = THREE.MathUtils.clamp(h.at - .02, .36, .5);
-    const lap = this.ownThigh ? thighPoint('L', lapAt).point.add(thighPoint('R', lapAt).point).multiplyScalar(.5).addScaledVector(up, -.012) : a;
+    const lap = thighPoint('L', lapAt).point.add(thighPoint('R', lapAt).point).multiplyScalar(.5).addScaledVector(up, -.012);
+    this.root.updateMatrixWorld(true);
+    this.shape.update(right);
+    // Tay trái đặt trước, tay phải đặt sau và nằm trên tay trái ở chỗ chồng nhau
+    let under: Ball[] = [];
 
     // Hai tay: vai thả lỏng rồi đặt bàn tay vào vị trí của tư thế
     (['L', 'R'] as const).forEach(side => {
@@ -557,32 +710,25 @@ export class Rig {
       bones[`${side}_Clavicle`].updateMatrixWorld(true);
       const sway = (side === 'L' ? Math.sin(t * .7) : Math.cos(t * .6)) * .004 + (emotion === 'ANXIOUS' ? Math.sin(t * 2.6 + sign) * .007 : 0);
       const p = side === 'L' ? h.l : h.r, aimP = side === 'L' ? h.aimL : h.aimR;
-      let target: THREE.Vector3, dir: THREE.Vector3;
-      if (this.ownThigh) {
-        // Đặt bàn tay lên chính mặt trên của đùi, tính từ xương nên luôn khớp với dáng chân thật sự.
-        // Bàn tay để ở nửa trong của đùi, gần hông hơn đầu gối: khuỷu tay gập, cánh tay buông sát thân.
-        // Chống tay thẳng lên đầu gối trông như ngồi nghiêm, gồng cứng.
-        const outward = toDir(new THREE.Vector3(sign, 0, 0));
-        const at = THREE.MathUtils.clamp(h.at + (p.z - .22) * .4, .36, .66);
-        const { along, surface, point } = thighPoint(side, at);
-        const side_ = THREE.MathUtils.clamp((p.x * sign - .1) * .25 + .004, -.008, .018);
-        const onThigh = point.addScaledVector(outward, side_);
-        // Ngón chếch vào trong khoảng 35 độ và rủ theo mặt cong của đùi, như bàn tay để hờ chứ không úp phẳng
-        const inward = .55 + THREE.MathUtils.clamp(aimP.x * sign, -.85, .3) * .25;
-        const thighDir = along.clone().normalize().addScaledVector(outward, -inward).addScaledVector(surface, -.18).normalize();
-        // Hai tay đặt chồng giữa lòng: tay trái nằm dưới, tay phải đặt lên trên, ngón hướng sang phía bên kia
-        const top = side === 'R';
-        const inLap = lap.clone().addScaledVector(outward, top ? .018 : .05).addScaledVector(up, top ? .022 : 0).addScaledVector(forward, top ? .03 : 0);
-        const lapDir = outward.clone().multiplyScalar(-.62).addScaledVector(forward, top ? .62 : .78).addScaledVector(up, -.12).normalize();
-        target = onThigh.lerp(inLap, h.lap).addScaledVector(outward, sway * sign).addScaledVector(forward, sway * .6).addScaledVector(up, breath * .002);
-        dir = thighDir.lerp(lapDir, h.lap).normalize();
-      } else {
-        // Rocketbox đặt tay theo tọa độ chỗ ngồi, nên khi tựa lưng phải lùi tay theo hông
-        target = toWorld(p.clone().add(a.set(sway, breath * .003, sway * .6 - back)));
-        dir = toDir(aimP.clone().normalize());
-      }
-      const elbow = toWorld(this.ownThigh ? [sign * .4, .48, -.12 - back] : [sign * .42, .78, -.26 - back]);
-      let across = up.clone().cross(dir).normalize().multiplyScalar(sign);
+      // Đặt bàn tay lên chính mặt trên của đùi, tính từ xương nên luôn khớp với dáng chân thật sự.
+      // Bàn tay để ở nửa trong của đùi, gần hông hơn đầu gối: khuỷu tay gập, cánh tay buông sát thân.
+      // Chống tay thẳng lên đầu gối trông như ngồi nghiêm, gồng cứng.
+      const outward = toDir(new THREE.Vector3(sign, 0, 0));
+      const at = THREE.MathUtils.clamp(h.at + (p.z - .22) * .4, .36, .66);
+      const { along, surface, point } = thighPoint(side, at);
+      const side_ = THREE.MathUtils.clamp((p.x * sign - .1) * .25 + .004, -.008, .018);
+      const onThigh = point.addScaledVector(outward, side_);
+      // Ngón chếch vào trong khoảng 35 độ và rủ theo mặt cong của đùi, như bàn tay để hờ chứ không úp phẳng
+      const inward = .55 + THREE.MathUtils.clamp(aimP.x * sign, -.85, .3) * .25;
+      const thighDir = along.clone().normalize().addScaledVector(outward, -inward).addScaledVector(surface, -.18).normalize();
+      // Hai tay đặt chồng giữa lòng: tay trái nằm dưới, tay phải đặt lên trên, ngón hướng sang phía bên kia
+      const top = side === 'R';
+      const inLap = lap.clone().addScaledVector(outward, top ? .018 : .05).addScaledVector(up, top ? .022 : 0).addScaledVector(forward, top ? .03 : 0);
+      const lapDir = outward.clone().multiplyScalar(-.62).addScaledVector(forward, top ? .62 : .78).addScaledVector(up, -.12).normalize();
+      const target = onThigh.lerp(inLap, h.lap).addScaledVector(outward, sway * sign).addScaledVector(forward, sway * .6).addScaledVector(up, breath * .002);
+      const dir = thighDir.lerp(lapDir, h.lap).normalize();
+      const elbow = toWorld([sign * .4, .48, -.12 - back]);
+      const across = up.clone().cross(dir).normalize().multiplyScalar(sign);
       // Cử chỉ: tay phải làm động tác, riêng xoa tay thì cả hai tay cùng làm
       const acting = gk && gk !== 'shift' && (side === 'R' || gk === 'rub' || gk === 'clasp') ? gw : 0;
       if (acting > 0) {
@@ -608,7 +754,7 @@ export class Rig {
           goalAcross = outward.clone().multiplyScalar(sign);
         } else if (gk === 'ear') {
           // Chạm sau tai, như vén tóc hay gãi nhẹ
-          goal = head.clone().addScaledVector(outward, .09 * s_).addScaledVector(up, -.01 * s_).addScaledVector(forward, .02 * s_);
+          goal = head.clone().addScaledVector(outward, .105 * s_).addScaledVector(up, .025 * s_).addScaledVector(forward, .05 * s_);
           goalDir = up.clone().addScaledVector(forward, -.35).addScaledVector(outward, -.2).normalize();
           goalAcross = forward.clone().multiplyScalar(-sign);
         }
@@ -620,46 +766,89 @@ export class Rig {
           elbow.lerp(toWorld(gk === 'chin' ? [sign * .3, .55, .45] : [sign * .55, .55, .3]), acting);
         }
       }
-      solve(bones[`${side}_UpperArm`], bones[`${side}_Forearm`], bones[`${side}_Hand`], target, elbow);
-      // Hướng ngang của bàn tay phải vuông góc với hướng ngón
-      across = across.addScaledVector(dir, -across.dot(dir)).normalize();
-      this.orientHand(bones[`${side}_Hand`], bones[`${side}_Finger1`], bones[`${side}_Finger2`], bones[`${side}_Finger4`], dir, across);
-      // Co ngón quanh trục ngang bàn tay, về phía lòng bàn tay
-      const curlAxis = across.clone().multiplyScalar(-sign * FINGER_CURL_SIGN);
-      // Ngón tay không bao giờ bất động: co duỗi rất nhẹ lệch nhịp nhau, lo âu thì mân mê rõ hơn
       const fidget = emotion === 'ANXIOUS' || emotion === 'HESITANT' ? .14 : .05;
-      const own = this.fingers.filter(f => f.side === side);
-      if (this.ownThigh) this.closeFingers(own, dir.clone().cross(across).normalize());
-      // Bàn tay thả lỏng thì các ngón co dần từ ngón trỏ tới ngón út; đặt hờ trên đùi co ít hơn để đầu ngón không lún vào đùi
-      const rest_ = this.ownThigh ? THREE.MathUtils.lerp(THIGH_CURL, 1, h.lap) * h.grip : 1;
+      const own = this.fingers.filter(f => f.side === side), hand = bones[`${side}_Hand`];
+      // Cử chỉ đưa tay lên khỏi đùi thì chỉ tránh va chạm, không kéo tay xuống mặt đùi
+      const airborne = gk === 'open' || gk === 'chin' || gk === 'ear' ? acting : 0;
+      const kSwivel = damp(9, dt);
+      let phi = this.swivel[side] ?? 0, pushed = 0;
+      const joint = pos(bones[`${side}_Forearm`], new THREE.Vector3());
+      const comfort = .9 * (joint.distanceTo(pos(bones[`${side}_UpperArm`], a)) + joint.distanceTo(pos(hand, b)));
+      const place = () => {
+        const bent = this.bendArm(side, target, elbow, kSwivel);
+        phi = bent.phi;
+        // Hướng ngang của bàn tay phải vuông góc với hướng ngón
+        const flat = across.clone().addScaledVector(dir, -across.dot(dir)).normalize();
+        this.orientHand(hand, bones[`${side}_Finger1`], bones[`${side}_Finger2`], bones[`${side}_Finger4`], dir, flat);
+        return bent.push;
+      };
+      const settle = (lift: number) => { if (lift > -Infinity) target.y += lift > 0 ? lift : lift * (1 - airborne); };
+      for (let pass = 0; pass < 4; pass++) {
+        const push = Math.min(place(), .16 - pushed);
+        if (push > 0) {
+          // Đưa ra trước nhưng không quá tầm với thoải mái: tay duỗi thẳng thì khuỷu không còn chỗ mở ra để tránh thân.
+          // Phần còn thiếu thì tách hai tay sang hai bên.
+          const S = pos(bones[`${side}_UpperArm`], new THREE.Vector3()), before = target.clone();
+          target.addScaledVector(forward, push);
+          if (target.distanceTo(S) > comfort) {
+            target.copy(before);
+            if (before.distanceTo(S) < comfort) target.addScaledVector(forward, push * .4);
+            target.addScaledVector(toDir(new THREE.Vector3(sign, 0, 0)), push * .8);
+          }
+          pushed += push;
+        }
+        // Đặt cổ tay và gốc ngón lên bề mặt, bàn tay nghiêng theo độ dốc của đùi
+        const palm = this.handBalls(side, 'palm');
+        let low = -Infinity, high = -Infinity;
+        palm.forEach((b, i) => {
+          const need = this.liftOf(b, under);
+          if (i === 0 || i % 2) low = Math.max(low, need); else high = Math.max(high, need);
+        });
+        if (airborne < 1 && low > -Infinity && high > -Infinity) {
+          const reach = palm[0].p.distanceTo(palm[palm.length - 1].p);
+          dir.addScaledVector(up, THREE.MathUtils.clamp((high - low) / reach, -.3, .3) * (1 - airborne) * .7);
+          dir.y = THREE.MathUtils.clamp(dir.y, -.5, .5 + airborne);
+          dir.normalize();
+        }
+        settle(Math.max(low, high));
+      }
+      place();
+      // Co ngón quanh trục ngang bàn tay, về phía lòng bàn tay
+      across.addScaledVector(dir, -across.dot(dir)).normalize();
+      const curlAxis = across.clone().multiplyScalar(-sign * FINGER_CURL_SIGN);
+      if (this.flatHands) this.closeFingers(own, dir.clone().cross(across).normalize());
+      // Bàn tay thả lỏng thì các ngón co dần từ ngón trỏ tới ngón út; đặt hờ trên đùi co ít hơn
+      const rest_ = THREE.MathUtils.lerp(THIGH_CURL, 1, h.lap) * h.grip;
       const relax = acting > 0 && gk ? THREE.MathUtils.lerp(rest_, GESTURE_HOLD[gk][1], acting) : rest_;
-      own.forEach((f, i) => {
-        const move = f.thumb ? 0 : Math.sin(t * (.9 + (i % 4) * .23) + i * 1.7 + sign) * fidget * Math.max(0, Math.sin(t * .35 + sign * 1.3));
-        const cascade = f.thumb ? 1 : 1 + (FINGERS.indexOf(f.name) * .12);
-        turn(f.bone, curlAxis, f.curl * (f.thumb ? 1 : relax * cascade) + move);
-        f.bone.updateMatrixWorld(true);
+      ROCKETBOX_FINGERS.forEach(name => {
+        const chain = own.filter(f => f.name === name), base = chain.map(f => f.bone.quaternion.clone());
+        // bend: 1 là co như ý muốn, 0 là duỗi hết để nằm trên bề mặt
+        const curl = (bend: number) => chain.forEach((f, j) => {
+          const i = own.indexOf(f);
+          // Ngón tay không bao giờ bất động: co duỗi rất nhẹ lệch nhịp nhau, lo âu thì mân mê rõ hơn
+          const move = f.thumb ? 0 : Math.sin(t * (.9 + (i % 4) * .23) + i * 1.7 + sign) * fidget * Math.max(0, Math.sin(t * .35 + sign * 1.3));
+          const cascade = f.thumb ? 1 : 1 + (FINGERS.indexOf(f.name) * .12);
+          f.bone.quaternion.copy(base[j]);
+          turn(f.bone, curlAxis, THREE.MathUtils.lerp(f.open, f.curl * (f.thumb ? 1 : relax * cascade) + move, bend));
+          f.bone.updateMatrixWorld(true);
+        });
+        const sunk = () => this.handBalls(side, name).some(b => this.liftOf(b, under) > .001);
+        curl(1);
+        if (!sunk()) return;
+        let lo = 0, hi = 1;
+        for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; curl(m); if (sunk()) hi = m; else lo = m; }
+        curl(lo);
       });
+      // Ngón đã duỗi hết mà vẫn chạm thì nhấc cả bàn tay
+      for (let i = 0; i < 3; i++) {
+        const over = this.handBalls(side).reduce((n, b) => Math.max(n, this.liftOf(b, under)), 0);
+        if (over <= .001) break;
+        target.y += over;
+        place();
+      }
+      this.swivel[side] = phi;
+      if (side === 'L') under = this.handBalls('L');
     });
-
-    // Đầu và mắt hướng về người tham vấn, kèm các nhịp liếc đi theo trạng thái
-    this.animateGaze(dt, pose, activity);
-    const s = this.speech;
-    s.nodNext -= dt;
-    if (activity === 'listening' && s.nodNext < 0) { s.nod = 1; s.nodNext = 2.6 + Math.random() * 2.4; }
-    s.nod = Math.max(0, s.nod - dt * 1.5);
-    const talkBob = speaking ? Math.sin(t * 3.1) * .018 + Math.sin(t * 1.3) * .012 : 0;
-    const nod = Math.sin(s.nod * Math.PI) * .07;
-    const g = this.gaze;
-    const headTarget = camera.clone().addScaledVector(right, g.yaw * 2.6).addScaledVector(up, -g.pitch * 2.6);
-    this.lookAt(bones.Neck, this.restHead.clone().applyQuaternion(q1.copy(bones.Neck.getWorldQuaternion(new THREE.Quaternion())).invert().multiply(bones.Head.getWorldQuaternion(new THREE.Quaternion()))), headTarget, .35);
-    this.lookAt(bones.Head, this.restHead, headTarget, .62);
-    turn(bones.Head, right, nod + talkBob + Math.sin(t * .4) * .01);
-    turn(bones.Head, up, Math.sin(t * .31) * .012);
-    turn(bones.Head, forward, h.tilt + Math.sin(t * .23) * .012);
-    bones.Head.updateMatrixWorld(true);
-    const eyeTarget = camera.clone().addScaledVector(right, g.eyeYaw * 2.6).addScaledVector(up, -g.eyePitch * 2.6);
-    this.lookAt(bones.REye, this.restEyeR, eyeTarget, .9);
-    this.lookAt(bones.LEye, this.restEyeL, eyeTarget, .9);
 
     this.animateFace(dt, emotion, speaking);
     this.animateSpeech(dt, speaking, audioLevel);

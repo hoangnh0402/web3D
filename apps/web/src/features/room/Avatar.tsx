@@ -100,7 +100,8 @@ const dressMpfb = (mesh: THREE.Mesh) => {
       return new THREE.MeshPhysicalMaterial({
         name: s.name, color: new THREE.Color(.84, .845, .83), map: s.map, normalMap: s.normalMap, normalScale: new THREE.Vector2(1.8, 1.8),
         roughness: .92, metalness: 0, sheen: .5, sheenColor: new THREE.Color('#EDEFF2'), sheenRoughness: .8, specularIntensity: .25, envMapIntensity: .7,
-        side: THREE.FrontSide,
+        // Vẽ cả mặt trong: qua khe nách hay ống tay thấy vải, không thấy xuyên ra phía sau
+        side: THREE.DoubleSide,
       });
     }
     const thin = s.alphaTest > 0;
