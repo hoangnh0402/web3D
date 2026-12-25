@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { LogOut, Newspaper, type LucideIcon } from 'lucide-react';
 import { ROLE_HOME, ROLE_LABELS, ROLE_LOGIN, type Role } from '@lab-fourt/shared';
 import { landingFor, useLogout, useMe } from '@/lib/auth';
+import { usePageMetric } from '@/lib/metrics';
 import { BrandMark, BrandName, Leaves } from './ui';
 
 export interface NavItem {
@@ -59,6 +60,7 @@ export const RoleShell = ({ roles, nav, children }: { roles: Role[]; nav: NavIte
   const logout = useLogout();
   const user = me.data;
   const allowed = !!user && !user.mustChangePassword && roles.includes(user.role);
+  usePageMetric(allowed);
   const items = [...nav, BLOG];
   const isActive = (href: string) => pathname === href || (href !== nav[0]?.href && href !== BLOG.href && pathname.startsWith(`${href}/`));
   const active = items.findIndex((it) => isActive(it.href));

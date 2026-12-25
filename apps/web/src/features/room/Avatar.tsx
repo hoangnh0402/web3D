@@ -85,7 +85,7 @@ const dressMpfb = (mesh: THREE.Mesh) => {
         name: s.name, color: new THREE.Color(.95, .96, 1.04), map: s.map, normalMap: s.normalMap, normalScale: new THREE.Vector2(.6, .6), roughness: .7, metalness: 0,
         sheen: .22, sheenColor: new THREE.Color('#FFD2C4'), sheenColorMap: s.map, sheenRoughness: .55, specularIntensity: .4, envMapIntensity: .95,
         // Tán xạ mạnh làm sống mũi, cánh mũi đỏ ửng như bị cảm; giữ mức vừa đủ để da không lì
-      }), .42);
+      }), .2);
     }
     if (s.name === 'Human.high-poly') {
       // Mắt có lớp giác mạc bóng ướt: đốm sáng phản chiếu nhỏ làm ánh mắt có hồn, không còn nhìn trân trân
@@ -103,6 +103,14 @@ const dressMpfb = (mesh: THREE.Mesh) => {
         // Vẽ cả mặt trong: qua khe nách hay ống tay thấy vải, không thấy xuyên ra phía sau
         side: THREE.DoubleSide,
       });
+    }
+    if (/eyebrow/.test(s.name)) {
+      // Cắt theo ngưỡng biến sợi lông mày mảnh thành nét đen đặc như kẻ chì, mặt trông cau có. Pha trộn theo độ mờ
+      // của ảnh và cho ngả nâu thì mềm lại. Lông mày nằm sát da nên đẩy nhẹ về phía máy quay.
+      s.alphaTest = .02; s.transparent = true; s.opacity = .92; s.depthWrite = false;
+      s.polygonOffset = true; s.polygonOffsetFactor = -2; s.polygonOffsetUnits = -2;
+      s.emissive.set('#2A1B14'); s.emissiveIntensity = .35; s.roughness = 1; s.envMapIntensity = .4; s.side = THREE.FrontSide;
+      return s;
     }
     const thin = s.alphaTest > 0;
     s.roughness = thin ? .7 : Math.max(s.roughness, .62);

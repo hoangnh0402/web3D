@@ -11,6 +11,7 @@ import { CsrfGuard } from './common/csrf.guard';
 import { HttpExceptionFilter } from './common/http-exception.filter';
 import { EnvModule } from './config/config.module';
 import { loadEnv } from './config/env';
+import { MetricsModule } from './metrics/metrics.module';
 import { HealthModule } from './health/health.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { SettingsModule } from './settings/settings.module';
@@ -53,6 +54,7 @@ import { AdminModule } from './admin/admin.module';
     LecturerModule,
     AdminModule,
     HealthModule,
+    MetricsModule,
   ],
   providers: [
     // Thứ tự chạy: giới hạn tần suất, chống CSRF, đăng nhập, vai trò

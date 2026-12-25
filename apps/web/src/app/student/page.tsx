@@ -6,7 +6,7 @@ import { COUNTERPART_LABELS, DEFAULT_REFLECTION_QUESTIONS } from '@lab-fourt/sha
 import { PageHead } from '@/components/ui';
 import { useMe } from '@/lib/auth';
 import { DIFFICULTY_LABELS, fmtDateTime, libraryHref, useActiveSession, useCases, useSessions } from '@/lib/sessions';
-import { roomImage } from '@/features/room/RoomView';
+import { roomThumb } from '@/features/room/RoomView';
 import { useReport } from '@/lib/reports';
 import { fmtDue, useMyAssignments } from '@/lib/assignments';
 
@@ -14,7 +14,7 @@ import { fmtDue, useMyAssignments } from '@/lib/assignments';
 const ActivityCards = () => (
   <section className="activity-cards" aria-label="Chọn hoạt động">
     <article className="activity-card">
-      <div className="pic" aria-hidden style={{ backgroundImage: `url("${roomImage('a')}")` }} />
+      <div className="pic" aria-hidden style={{ backgroundImage: `url("${roomThumb('a')}")` }} />
       <div>
         <h2>Tham vấn tâm lý</h2>
         <p className="small muted">Bạn là người tham vấn. Lắng nghe thân chủ AI và giúp họ tự làm rõ điều đang gặp phải.</p>
@@ -24,7 +24,7 @@ const ActivityCards = () => (
       </div>
     </article>
     <article className="activity-card">
-      <div className="pic" aria-hidden style={{ backgroundImage: `url("${roomImage('k2m', 'NEUTRAL', 'CLASS', 'Minh')}")` }} />
+      <div className="pic" aria-hidden style={{ backgroundImage: `url("${roomThumb('k2m', 'CLASS', 'Minh')}")` }} />
       <div>
         <h2>Tình huống sư phạm</h2>
         <p className="small muted">Bạn là giáo viên. Hãy trò chuyện với học sinh AI và tìm cách giải quyết một sự việc trong lớp.</p>

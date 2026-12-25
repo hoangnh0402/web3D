@@ -8,3 +8,4 @@ export * from './assignment.js';
 export * from './case-editor.js';
 export * from './admin.js';
 export * from './rubric.js';
+export * from './metrics.js';

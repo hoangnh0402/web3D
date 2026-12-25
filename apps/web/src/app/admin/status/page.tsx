@@ -1,6 +1,7 @@
 'use client';
 
 import { CheckCircle2, XCircle } from 'lucide-react';
+import type { MetricKind } from '@lab-fourt/shared';
 import { PageHead } from '@/components/ui';
 import { useSystemStatus } from '@/lib/admin';
 import { fmtDateTime } from '@/lib/sessions';
@@ -11,6 +12,9 @@ const KIND: Record<string, string> = {
   STT: 'Nhận dạng giọng nói (STT)',
   TTS: 'Đọc giọng nói (TTS)',
 };
+
+const SPEED_KIND: Record<MetricKind, string> = { PAGE: 'Mở trang', ROOM: 'Vào phòng 3D', ROOM_LOST: 'Phòng 3D gặp lỗi' };
+const seconds = (ms: number) => `${(ms / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} giây`;
 
 const Health = ({ label, ok, detail }: { label: string; ok: boolean; detail?: string }) => (
   <div className="stat">
@@ -126,6 +130,49 @@ export default function AdminStatusPage() {
             {!s.usage.length && (
               <p className="muted" style={{ padding: 22 }}>
                 Chưa có lượt gọi dịch vụ AI nào trong 7 ngày qua.
+              </p>
+            )}
+          </section>
+          <section className="panel flush">
+            <div className="panel-head">
+              <div>
+                <h2>Tốc độ trên máy người dùng, 7 ngày gần nhất</h2>
+                <p className="small muted">Số đo ẩn danh gửi từ trình duyệt, không kèm tài khoản hay nội dung. Phòng 3D chạy tối đa 30 khung hình mỗi giây.</p>
+              </div>
+            </div>
+            <div className="table-wrap">
+              <table className="t">
+                <thead>
+                  <tr>
+                    <th scope="col">Loại</th>
+                    <th scope="col">Trang</th>
+                    <th scope="col">Số lần đo</th>
+                    <th scope="col">Hiện sau (thường gặp)</th>
+                    <th scope="col">Hiện sau (10% chậm nhất)</th>
+                    <th scope="col">Đứng hình (10% chậm nhất)</th>
+                    <th scope="col">Khung hình/giây</th>
+                    <th scope="col">Phải hạ đồ họa</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {s.speed.map((m) => (
+                    <tr key={`${m.kind}-${m.page}`}>
+                      <td>{SPEED_KIND[m.kind]}</td>
+                      <td>{m.page}</td>
+                      <td className="num">{m.samples.toLocaleString('vi-VN')}</td>
+                      <td className="num">{seconds(m.readyP50)}</td>
+                      <td className="num">{seconds(m.readyP90)}</td>
+                      <td className="num">{m.freezeP90 === null ? 'Không đo được' : seconds(m.freezeP90)}</td>
+                      <td className="num">{m.fpsP50 ?? '–'}</td>
+                      <td className="num">{m.reducedShare === null ? '–' : `${Math.round(m.reducedShare * 100)}%`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {!s.speed.length && (
+              <p className="muted" style={{ padding: 22 }}>
+                Chưa có số đo nào trong 7 ngày qua.
               </p>
             )}
           </section>

@@ -13,6 +13,9 @@ const URL = process.env.WEB_URL ?? 'http://localhost:3000';
 // Đúng thứ tự nút trên trang xem thử
 const ROOMS = ['counsel', 'garden', 'library', 'school', 'evening'];
 const VARIANTS = ['a', 'b', 'c'];
+// ONLY_VARIANTS=c chỉ chụp lại một thân chủ; THUMBS_ONLY=1 chỉ tạo lại ảnh nhỏ từ ảnh đã có
+const PICKED = process.env.ONLY_VARIANTS?.split(',') ?? VARIANTS;
+const THUMBS_ONLY = process.env.THUMBS_ONLY === '1';
 const EMOTIONS = ['neutral', 'anxious', 'sad', 'tense', 'relieved', 'hesitant'];
 
 mkdirSync(out, { recursive: true });
@@ -24,7 +27,7 @@ await first.getByRole('button', { name: 'Đăng nhập trải nghiệm' }).click
 await first.waitForURL(/\/student$/);
 await first.close();
 
-const jobs = ROOMS.flatMap((room, r) => (only.length && !only.includes(room) ? [] : VARIANTS.map((variant, v) => ({ room, r, variant, v }))));
+const jobs = ROOMS.flatMap((room, r) => (only.length && !only.includes(room) ? [] : VARIANTS.map((variant, v) => ({ room, r, variant, v })).filter((j) => PICKED.includes(j.variant))));
 const work = async () => {
   const page = await context.newPage();
   for (let job = jobs.shift(); job; job = jobs.shift()) {
@@ -38,7 +41,10 @@ const work = async () => {
       // Nút nằm dưới khung ảnh nên bấm bằng mã
       await page.locator(`[aria-label="Cảm xúc"] button`).nth(i).evaluate((b) => b.click());
       await page.locator('.scene-wrap[data-ready]').waitFor();
-      await page.waitForTimeout(3200);
+      await page.waitForTimeout(2600);
+      // Máy chụp chậm thì phòng 3D tự hạ độ nét; ảnh mờ không được lưu
+      const drawn = await page.locator('.scene-wrap canvas').evaluate((c) => c.width);
+      if (drawn < 1280) throw new Error(`Phòng ${job.room} chỉ vẽ ${drawn} px, hãy tắt bớt chương trình rồi chạy lại`);
       const shot = await page.screenshot({ clip: { x: 320, y: 0, width: 1280, height: 860 } });
       const name = `${job.room === 'counsel' ? 'room' : job.room}-${job.variant}-${emotion}.jpg`;
       await sharp(shot).jpeg({ quality: 78, mozjpeg: true }).toFile(join(out, name));
@@ -46,5 +52,17 @@ const work = async () => {
     console.log(job.room, job.variant);
   }
 };
-await Promise.all([1, 2, 3, 4].map(work));
+// Từng phòng một: mở song song thì trình duyệt bóp khung hình của trang phía sau, phòng 3D tự hạ độ nét
+if (!THUMBS_ONLY) await work();
 await browser.close();
+
+// Ảnh nhỏ cho thẻ ca: thẻ phóng ảnh lên khoảng 560 px, 720 px đủ nét cả trên màn hình mật độ cao
+mkdirSync(join(out, 'thumb'), { recursive: true });
+await Promise.all(
+  ROOMS.flatMap((room) =>
+    VARIANTS.map((variant) => {
+      const name = `${room === 'counsel' ? 'room' : room}-${variant}`;
+      return sharp(join(out, `${name}-neutral.jpg`)).resize(720).webp({ quality: 74, effort: 6 }).toFile(join(out, 'thumb', `${name}.webp`));
+    }),
+  ),
+);

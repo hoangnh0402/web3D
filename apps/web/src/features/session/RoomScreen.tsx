@@ -36,7 +36,7 @@ import { MsgLine } from '@/components/msg-line';
 import { Notice } from '@/components/ui';
 import { ApiRequestError } from '@/lib/api';
 import { endSession, sendTurn, setRenderMode, transcribe } from '@/lib/sessions';
-import { RoomStage, useWebGL2 } from '@/features/room/RoomView';
+import { preloadRoom, RoomStage, useWebGL2 } from '@/features/room/RoomView';
 import type { Activity } from '@/features/room/rig';
 import { MAX_RECORD_SECONDS, useRecorder, type MicProblem } from './useRecorder';
 import { useRealtimeVoice, type RealtimeUtterance } from './useRealtimeVoice';
@@ -449,14 +449,19 @@ export const RoomScreen = ({ session, onResync }: { session: SessionDetail; onRe
     setChosenView('2D');
     setGfxNote('Phòng 3D gặp lỗi đồ họa, hệ thống đã chuyển sang chế độ nhẹ. Hội thoại không bị ảnh hưởng.');
   }, []);
-  const onFps = useCallback((fps: number) => {
-    if (fps < 18) setLowFps(true);
-  }, []);
+  // Phòng 3D tự hạ mức đồ họa trước; chỉ gọi tới đây khi đã ở mức thấp nhất mà vẫn chậm
+  const onFps = useCallback(() => setLowFps(true), []);
 
   const lastClient = [...live.messages].reverse().find((m) => m.speaker === 'CLIENT');
   // Ngữ cảnh hiện tại lấy theo lượt gần nhất có ghi ngữ cảnh, để nhãn chỉ đổi khi học sinh thực sự đồng ý
   const setting: TalkSetting | null = [...live.messages].reverse().find((m) => m.setting)?.setting ?? session.setting;
   const canInvite = !!ped?.canTalkPrivately && setting === 'CLASS';
+  // Tải sẵn góc trao đổi riêng trong lúc trò chuyện trước lớp, để học sinh nhận lời là chuyển cảnh ngay.
+  // Đợi 6 giây cho phòng hiện tại hiện xong, không tranh mạng với nó.
+  useEffect(
+    () => (canInvite && view === '3D' ? preloadRoom(c.avatarKey, 'PRIVATE', c.clientName, 6000) : undefined),
+    [canInvite, view, c.avatarKey, c.clientName],
+  );
   const invite = () => {
     setInviting(true);
     setDraft((d) => d || INVITE_TEXT);

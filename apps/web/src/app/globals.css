@@ -6,6 +6,7 @@
 @import '../styles/transitions.css';
 @import '../styles/rubric.css';
 @import '../styles/pedagogy.css';
+@import '../styles/report.css';
 
 /* Design token của prototype dùng được như lớp Tailwind, ví dụ bg-card-2, text-ink-2, rounded-m */
 @theme inline {

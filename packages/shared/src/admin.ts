@@ -1,3 +1,4 @@
+import type { MetricSummary } from './metrics.js';
 import { z } from 'zod';
 import { USERNAME_MESSAGE, USERNAME_PATTERN } from './auth.js';
 import { roleSchema, type Role } from './roles.js';
@@ -170,6 +171,8 @@ export interface SystemStatus {
     audioSeconds?: number;
     characters?: number;
   }[];
+  /** Tốc độ trên máy người dùng 7 ngày gần nhất */
+  speed: MetricSummary[];
 }
 
 // ---------- Nhật ký (FR-ADM-05) ----------

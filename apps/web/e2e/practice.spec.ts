@@ -16,7 +16,7 @@ test('chọn ca, chuẩn bị, trò chuyện, thử lại khi lỗi, tải lại
 
   // SCR-04 Thư viện ca
   await page.getByRole('button', { name: 'Thư viện ca' }).click();
-  const card = page.locator('.case-card', { hasText: 'Áp lực học tập' });
+  const card = page.locator('.case-card').filter({ has: page.getByRole('heading', { name: 'Áp lực học tập', exact: true }) });
   await card.getByRole('link', { name: 'Xem ca' }).click();
 
   // SCR-05 phải xác nhận quy tắc mới bắt đầu được
@@ -69,5 +69,5 @@ test('chọn ca, chuẩn bị, trò chuyện, thử lại khi lỗi, tải lại
   await page.getByRole('link', { name: '‹ Báo cáo' }).click();
 
   await page.getByRole('link', { name: '‹ Lịch sử thực hành' }).click();
-  await expect(page.locator('table.t tbody tr').first()).toContainText('Đã kết thúc');
+  await expect(page.getByRole('region', { name: 'Danh sách phiên' }).locator('tbody tr').first()).toContainText('Đã kết thúc');
 });

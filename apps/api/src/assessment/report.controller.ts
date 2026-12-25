@@ -20,6 +20,13 @@ export class ReportController {
     return this.reports.report(id, user);
   }
 
+  /** Tiến bộ theo kỹ năng qua các phiên của mình */
+  @Roles('STUDENT', 'LECTURER')
+  @Get('progress')
+  progress(@CurrentUser() user: SessionUser) {
+    return this.reports.progress(user);
+  }
+
   @Roles('STUDENT', 'LECTURER')
   @Get('sessions/:id/reflection')
   reflection(@Param('id', uuid) id: string, @CurrentUser() user: SessionUser) {

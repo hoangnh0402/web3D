@@ -9,6 +9,7 @@ import {
   type BaremCriterionCode,
   type BaremCriterionStatus,
   type LecturerBaremItem,
+  type ProgressEntry,
   type ReflectionDto,
   type ReflectionInput,
   type ReportDto,
@@ -145,6 +146,27 @@ export class ReportService {
       rubricVersion: ready ? a.rubricVersion : null,
       rubric: ready ? mergeLecturerRubric(a.rubricReport, a.lecturerRubricReview) : null,
     };
+  }
+
+  /** Mức kỹ năng qua các phiên còn hiệu lực của chính người học, cũ nhất trước */
+  async progress(user: SessionUser): Promise<ProgressEntry[]> {
+    const rows = await this.prisma.practiceSession.findMany({
+      where: { userId: user.id, status: 'ENDED', recordStatus: 'ACTIVE', endedAt: { not: null }, assessment: { status: 'READY' } },
+      orderBy: { endedAt: 'asc' },
+      select: {
+        id: true,
+        endedAt: true,
+        caseVersion: { select: { profile: true, case: { select: { title: true } } } },
+        assessment: { select: { scores: { select: { skillCode: true, aiLevel: true, lecturerLevel: true } } } },
+      },
+    });
+    return rows.map((s) => ({
+      sessionId: s.id,
+      endedAt: s.endedAt!.toISOString(),
+      caseTitle: s.caseVersion.case.title,
+      activity: activityOf(s.caseVersion.profile),
+      levels: (s.assessment?.scores ?? []).map((x) => ({ skill: x.skillCode, level: x.lecturerLevel ?? x.aiLevel })),
+    }));
   }
 
   private async questionsFor(sessionId: string) {

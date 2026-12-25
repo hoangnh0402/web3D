@@ -51,6 +51,16 @@ export interface ReportDto {
   rubric?: RubricReportDto | null;
 }
 
+/** Mức từng kỹ năng của một phiên đã có báo cáo, để vẽ tiến bộ qua các phiên */
+export interface ProgressEntry {
+  sessionId: string;
+  endedAt: string;
+  caseTitle: string;
+  activity: Activity;
+  /** Mức giảng viên chấm được ưu tiên hơn mức AI. null là chưa đủ dữ liệu. */
+  levels: { skill: SkillCode; level: number | null }[];
+}
+
 /** Câu hỏi phản tư mặc định của phòng sư phạm (mục 7.3) */
 export const PEDAGOGY_REFLECTION_QUESTIONS = [
   'Lượt nói nào của bạn làm thay đổi phản ứng của người đối thoại rõ nhất? Vì sao?',

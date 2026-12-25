@@ -19,7 +19,7 @@ import {
 import { Swap, swap } from '@/components/swap';
 import { PageHead } from '@/components/ui';
 import { ACTIVITY_PARAM, DIFFICULTY_LABELS, useCases } from '@/lib/sessions';
-import { roomImage } from '@/features/room/RoomView';
+import { roomThumb } from '@/features/room/RoomView';
 
 const STATUS: Record<PracticeStatus, { label: string; tone: string }> = {
   NOT_STARTED: { label: 'Chưa thực hành', tone: '' },
@@ -62,12 +62,15 @@ export default function LibraryPage() {
   const router = useRouter();
   const params = useSearchParams();
   const activity: Activity = params.get('hoat-dong') === ACTIVITY_PARAM.PEDAGOGY ? 'PEDAGOGY' : 'COUNSELING';
+  const wanted = params.get('ky-nang');
   const cases = useCases();
   const [filters, setFilters] = useState<Filters>(EMPTY);
   useEffect(() => {
+    // Tới từ gợi ý luyện tập thì mở sẵn đúng kỹ năng, bỏ các bộ lọc cũ
+    const skill = skillsFor(activity).find((s) => s === wanted);
     // eslint-disable-next-line react-hooks/set-state-in-effect -- đọc bộ lọc đã lưu sau khi mount và khi đổi hoạt động
-    setFilters(loadFilters(activity));
-  }, [activity]);
+    setFilters(skill ? { ...EMPTY, skill } : loadFilters(activity));
+  }, [activity, wanted]);
   const update = (patch: Partial<Filters>) =>
     swap(() =>
       setFilters((f) => {
@@ -243,7 +246,7 @@ export default function LibraryPage() {
                   className="pic"
                   role="img"
                   aria-label={`${COUNTERPART_LABELS[c.counterpartRole]} ${c.clientName}`}
-                  style={{ backgroundImage: `url("${roomImage(c.avatarKey, 'NEUTRAL', null, c.clientName)}")` }}
+                  style={{ backgroundImage: `url("${roomThumb(c.avatarKey, null, c.clientName)}")` }}
                 />
                 <div className="body">
                   <h2>{c.title}</h2>

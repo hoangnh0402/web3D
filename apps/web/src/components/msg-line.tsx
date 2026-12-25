@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import { Loader2, Mic, Square, Volume2 } from 'lucide-react';
 import type { MessageDto } from '@lab-fourt/shared';
 import { fmtTime } from '@/lib/sessions';
@@ -26,12 +26,18 @@ export const MsgLine = ({
   you = 'Bạn',
   focus,
   audio,
+  text,
+  children,
 }: {
   m: MessageDto;
   clientName: string;
   you?: string;
   focus?: boolean;
   audio?: MessageAudioControl;
+  /** Lời nói đã tô sáng đoạn được trích; bỏ trống thì hiện nguyên văn */
+  text?: ReactNode;
+  /** Chú thích đặt ngay dưới lời nói */
+  children?: ReactNode;
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -66,7 +72,8 @@ export const MsgLine = ({
           </button>
         )}
       </div>
-      <div className="text">{m.content}</div>
+      <div className="text">{text ?? m.content}</div>
+      {children}
     </div>
   );
 };

@@ -10,6 +10,8 @@ da tô thêm má ửng hồng, lông mày và mép tóc cắt theo ngưỡng th�
 Dùng (từ thư mục apps/web):
   <blender> -b --python tools/blender/build-students.py -- public/3d [k2m k2f ...]
 
+Dựng xong thì chạy tiếp tools/retouch-characters.py để có khăn quàng, lông mày và màu mũi như bản đang dùng.
+
 Cần Blender 5.2 LTS đã cài MPFB 2.0.18 và các gói tài sản trên (xem COPYRIGHT.md mục 3).
 Chỉ chạy trên máy dựng. Ứng dụng web chỉ nạp tệp .glb.gz đã xuất ra.
 """

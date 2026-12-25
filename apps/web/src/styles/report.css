@@ -1,0 +1,26 @@
+/* Chú thích ngay trên hội thoại và biểu đồ tiến bộ theo kỹ năng */
+.msg .text mark { background: rgba(255, 214, 102, .55); color: inherit; border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.msg.student .text mark { background: rgba(255, 255, 255, .26); }
+.turn-notes { list-style: none; margin: 2px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: 100%; }
+.turn-notes details { background: var(--card-3); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; font-size: 13px; color: var(--ink-2); }
+.turn-notes summary { cursor: pointer; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--ink); list-style: none; }
+.turn-notes summary::-webkit-details-marker { display: none; }
+.turn-notes summary::after { content: ''; width: 7px; height: 7px; margin-left: auto; border-right: 2px solid var(--ink-3); border-bottom: 2px solid var(--ink-3); transform: rotate(45deg); }
+.turn-notes details[open] summary::after { transform: rotate(-135deg); }
+.turn-notes p { margin-top: 6px; }
+
+.trend-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 22px 26px; }
+.trend { padding: 12px 8px; }
+.trend-plot { position: relative; height: 72px; }
+.trend-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.trend-plot .grid { stroke: var(--line); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.trend-plot .line { fill: none; stroke: var(--navy); stroke-width: 2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+/* Vùng bấm 24 px lớn hơn chấm 10 px */
+.trend-dot { position: absolute; width: 24px; height: 24px; margin: -12px 0 0 -12px; display: grid; place-items: center; border-radius: 50%; }
+.trend-dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--navy); box-shadow: 0 0 0 2px var(--card-solid); }
+.trend-dot:hover, .trend-dot:focus-visible { z-index: 2; }
+.trend-dot .tip { display: none; position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 210px; padding: 8px 12px; border-radius: 10px; background: #fff; color: var(--ink-2); font-size: 12.5px; line-height: 1.45; box-shadow: var(--shadow-lg); pointer-events: none; }
+.trend-dot .tip b { display: block; color: var(--ink); font-weight: 600; }
+.trend-dot.left .tip { left: 0; transform: none; }
+.trend-dot.right .tip { left: auto; right: 0; transform: none; }
+.trend-dot:hover .tip, .trend-dot:focus-visible .tip { display: block; }

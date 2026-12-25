@@ -25,6 +25,13 @@ export const roomImage = (variant: AvatarKey, emotion: Emotion = 'NEUTRAL', sett
   return `/rooms/${room === 'counsel' ? 'room' : room}-${variant}-${e.toLowerCase()}.jpg`;
 };
 
+/** Ảnh nhỏ cho thẻ ca: thẻ rộng chừng 340 px nên không cần ảnh 1280 px. Tạo bằng tools/render-posters.mjs. */
+export const roomThumb = (variant: AvatarKey, setting: TalkSetting | null = null, seed = '') => {
+  if (isPedagogyAvatar(variant)) return classroomImage(variant, 'NEUTRAL', setting, seed);
+  const room = counselRoomOf(seed);
+  return `/rooms/thumb/${room === 'counsel' ? 'room' : room}-${variant}.webp`;
+};
+
 // Three.js chỉ chạy ở trình duyệt và nặng, nên chỉ tải khi trang thật sự cần phòng 3D
 const Scene = dynamic(() => import('./Scene'), { ssr: false });
 
@@ -40,7 +47,7 @@ const placeFor = (variant: Variant, setting: TalkSetting | null, seed: string, r
  * Tải sẵn mã 3D, nhân vật và ảnh nền trong lúc sinh viên còn đọc trang chuẩn bị, để vào phòng là có ngay.
  * Trả về hàm hủy. Lỗi được bỏ qua: vào phòng sẽ tải lại như bình thường.
  */
-export const preloadRoom = (variant: AvatarKey, setting: TalkSetting | null, seed: string) => {
+export const preloadRoom = (variant: AvatarKey, setting: TalkSetting | null, seed: string, delay = 900) => {
   if (!isSeatedVariant(variant) || !hasWebGL2()) return () => {};
   const start = () => {
     void Promise.all([import('./Scene'), import('./assets'), import('./places')])
@@ -51,7 +58,7 @@ export const preloadRoom = (variant: AvatarKey, setting: TalkSetting | null, see
       .catch(() => undefined);
   };
   // Đợi trang chuẩn bị hiện xong rồi mới tải
-  const timer = window.setTimeout(start, 900);
+  const timer = window.setTimeout(start, delay);
   return () => window.clearTimeout(timer);
 };
 

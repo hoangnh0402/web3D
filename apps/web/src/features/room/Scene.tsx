@@ -8,7 +8,9 @@ import type { Variant } from './assets';
 import { Avatar } from './Avatar';
 import { PLATE } from './layout';
 import { PLACES, type PlaceKey, type RoomPlace } from './places';
+import { judge, QUALITIES, recall, remember } from './quality';
 import type { Activity } from './rig';
+import { sendMetric, watchFreeze } from '@/lib/metrics';
 import { FpsProbe, FrameLimiter } from './scene-utils';
 
 export type { Activity };
@@ -156,10 +158,40 @@ export default function Scene({ variant, emotion, activity, speechLevelRef, post
     if (!drag.current) settle.current = window.setTimeout(() => { interacting.current = false; }, 800);
   };
   const [loaded, setLoaded] = useState({ room: false, cast: false });
+  const [level, setLevel] = useState(recall);
+  const quality = QUALITIES[level]!;
+  const pace = useRef({ level, slow: 0 });
   const small = typeof window !== 'undefined' && window.innerWidth < 700;
   const clampYaw = (v: number) => Math.max(-range.current.yaw, Math.min(range.current.yaw, v));
   const clampPitch = (v: number) => Math.max(-range.current.pitch, Math.min(range.current.pitch, v));
   const ready = loaded.room && loaded.cast;
+  // Số đo ẩn danh cho mỗi lần vào phòng: bao lâu thì hiện, đứng hình lâu nhất bao nhiêu, chạy bao nhiêu khung hình
+  const visit = useRef<{ start: number; readyMs: number | null; freeze: ReturnType<typeof watchFreeze> | null; sent: boolean }>({ start: 0, readyMs: null, freeze: null, sent: false });
+  useEffect(() => {
+    const v = visit.current;
+    v.start = performance.now();
+    v.freeze = watchFreeze(v.start);
+    return () => { v.freeze?.stop(); };
+  }, []);
+  useEffect(() => { if (ready && visit.current.readyMs === null) visit.current.readyMs = Math.round(performance.now() - visit.current.start); }, [ready]);
+  const measure = (fps: number) => {
+    // Cửa sổ không được chọn bị trình duyệt bóp số khung hình, không phải do máy yếu
+    if (!document.hasFocus()) return;
+    const v = visit.current;
+    if (!v.sent && v.readyMs !== null) {
+      v.sent = true;
+      sendMetric({ kind: 'ROOM', readyMs: Math.min(600_000, v.readyMs), freezeMs: v.freeze?.stop() ?? null, fps: Math.min(500, Math.round(fps * 10) / 10), quality: pace.current.level });
+    }
+    const next = judge(pace.current, fps);
+    if (next.level !== pace.current.level) { remember(next.level); setLevel(next.level); }
+    pace.current = next;
+    // Chỉ báo chậm khi đã hết mức để lùi
+    if (next.exhausted) onFps?.(fps);
+  };
+  const lost = () => {
+    sendMetric({ kind: 'ROOM_LOST', readyMs: Math.min(600_000, Math.round(performance.now() - visit.current.start)), quality: pace.current.level });
+    onLost?.();
+  };
   // Khi tháo Canvas, thư viện tự làm mất WebGL context để giải phóng GPU. Đó không phải lỗi đồ họa nên không được báo.
   const mounted = useRef(true);
   useLayoutEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
@@ -186,7 +218,7 @@ export default function Scene({ variant, emotion, activity, speechLevelRef, post
     >
       <Canvas
         // Màn hình mật độ cao ở 2x phải tô gấp 4 lần số điểm ảnh. 1.5x vẫn nét với ảnh nền và nhân vật này.
-        dpr={small ? [1, 1.25] : [1, 1.5]} camera={{ position: place.cam, fov: 32, near: .1, far: 30 }}
+        dpr={[Math.min(1, quality.dpr), small ? Math.min(1.25, quality.dpr) : quality.dpr]} camera={{ position: place.cam, fov: 32, near: .1, far: 30 }}
         frameloop="demand"
         gl={{ antialias: true, powerPreference: 'high-performance' }}
         onCreated={({ gl }) => {
@@ -194,7 +226,7 @@ export default function Scene({ variant, emotion, activity, speechLevelRef, post
           gl.debug.checkShaderErrors = process.env.NODE_ENV !== 'production';
           gl.toneMapping = THREE.NeutralToneMapping;
           gl.toneMappingExposure = 1;
-          gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mounted.current) onLost?.(); });
+          gl.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mounted.current) lost(); });
         }}
       >
         <color attach="background" args={['#B5AD9E']} />
@@ -206,10 +238,10 @@ export default function Scene({ variant, emotion, activity, speechLevelRef, post
             Ảnh nền đã tính sẵn ánh sáng nên các đèn này chỉ tác động lên nhân vật. */}
         <directionalLight position={[-.6, 1.5, 3]} intensity={.45} color="#FFF4EA" />
         <directionalLight position={[2, 2.6, -3]} intensity={.9} color="#E8F0FF" />
-        <Avatar variant={variant} place={place} emotion={emotion} activity={activity} speechLevelRef={speechLevelRef} onReady={() => setLoaded(l => ({ ...l, cast: true }))} onFail={() => onLost?.()} />
+        <Avatar variant={variant} place={place} emotion={emotion} activity={activity} speechLevelRef={speechLevelRef} onReady={() => setLoaded(l => ({ ...l, cast: true }))} onFail={lost} />
         <CameraRig place={place} base={base} yawRef={yaw} pitchRef={pitch} range={range} />
-        <FpsProbe onFps={onFps} />
-        <FrameLimiter interacting={interacting} />
+        <FpsProbe onFps={measure} />
+        <FrameLimiter interacting={interacting} fps={quality.fps} />
       </Canvas>
       {!ready && <div className="scene-loading" style={poster ? { backgroundImage: `url(${poster})` } : undefined}><span className="glass">{place.loading}</span></div>}
     </div>

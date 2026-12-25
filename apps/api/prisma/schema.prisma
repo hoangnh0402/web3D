@@ -565,6 +565,30 @@ model AiUsage {
   @@map("ai_usage")
 }
 
+enum ClientMetricKind {
+  PAGE
+  ROOM
+  ROOM_LOST
+}
+
+/// Số đo tốc độ trên máy người dùng, chỉ ghi thêm. Ẩn danh: không gắn tài khoản, IP hay phiên thực hành.
+model ClientMetric {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  kind      ClientMetricKind
+  /// Mẫu đường dẫn, ví dụ /session/:id
+  page      String
+  readyMs   Int              @map("ready_ms")
+  freezeMs  Int?             @map("freeze_ms")
+  fps       Float?
+  quality   Int?
+  cores     Int?
+  mobile    Boolean
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([createdAt])
+  @@map("client_metrics")
+}
+
 /// Nhật ký kiểm toán, chỉ ghi thêm, không sửa được từ giao diện (NFR-SEC-10)
 model AuditLog {
   id         String   @id @default(uuid(7)) @db.Uuid

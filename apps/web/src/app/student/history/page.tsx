@@ -6,6 +6,7 @@ import { AlertTriangle, ShieldCheck, Trash2 } from 'lucide-react';
 import type { SessionListItem, SessionStatus } from '@lab-fourt/shared';
 import { Modal } from '@/components/modal';
 import { Notice, PageHead } from '@/components/ui';
+import { SkillProgress } from '@/features/report/SkillProgress';
 import { ApiRequestError } from '@/lib/api';
 import { useDeleteSession } from '@/lib/assignments';
 import { fmtDateTime, useSessions } from '@/lib/sessions';
@@ -26,7 +27,8 @@ export default function HistoryPage() {
   return (
     <>
       <PageHead title="Lịch sử thực hành" sub="Các phiên của bạn được giữ 14 ngày kể từ khi kết thúc." />
-      <section className="panel table-wrap" style={{ padding: 0 }}>
+      <SkillProgress />
+      <section className="panel table-wrap" style={{ padding: 0 }} aria-label="Danh sách phiên">
         {sessions.isPending && (
           <p className="muted" style={{ padding: 22 }}>
             Đang tải...

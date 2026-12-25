@@ -3,23 +3,22 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 
-// Nhân vật chỉ thở, chớp mắt và đổi tư thế chậm, 30 khung hình/giây là đủ mượt. Vẽ theo tần số màn hình
+// Nhân vật chỉ thở, chớp mắt và đổi tư thế chậm, 30 khung hình/giây là đủ mượt (máy yếu lùi xuống 24, xem quality.ts). Vẽ theo tần số màn hình
 // (60 đến 144 Hz) làm GPU chạy hết công suất, quạt kêu, pin tụt và giật cả phần hội thoại bên cạnh.
 // Khi người dùng đang kéo xoay góc nhìn thì vẽ đủ tốc độ màn hình để thao tác không bị khựng.
-const IDLE_FPS = 30;
-export const FrameLimiter = ({ interacting }: { interacting: React.RefObject<boolean> }) => {
+export const FrameLimiter = ({ interacting, fps }: { interacting: React.RefObject<boolean>; fps: number }) => {
   const invalidate = useThree((s) => s.invalidate);
   useEffect(() => {
     let id = 0, last = -Infinity;
     // Trừ 2 ms để màn hình 60 Hz vẽ đều mỗi 2 khung, không lúc 2 lúc 3 vì sai số thời gian
-    const gap = 1000 / IDLE_FPS - 2;
+    const gap = 1000 / fps - 2;
     const tick = (t: number) => {
       id = requestAnimationFrame(tick);
       if (interacting.current || t - last >= gap) { last = t; invalidate(); }
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [invalidate, interacting]);
+  }, [invalidate, interacting, fps]);
   return null;
 };
 

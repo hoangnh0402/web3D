@@ -15,6 +15,7 @@ import { TtsService } from '../ai-gateway/tts.service';
 import { AUDIT, AuditService } from '../audit/audit.service';
 import { ENV, type Env } from '../config/env';
 import type { Prisma, RecordStatus } from '../generated/prisma/client';
+import { MetricsService } from '../metrics/metrics.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { DEFAULT_SETTINGS, type SettingKey } from '../settings/settings.service';
 
@@ -27,6 +28,7 @@ export class AdminDataService {
     @Inject(AI_GATEWAY) private readonly ai: AiGateway,
     private readonly tts: TtsService,
     @Inject(ENV) private readonly env: Env,
+    private readonly metrics: MetricsService,
   ) {}
 
   // ---------- Lớp (FR-USR-03, FR-USR-04) ----------
@@ -231,11 +233,12 @@ export class AdminDataService {
       ),
     ]);
     const since = new Date(Date.now() - 7 * 86_400_000);
-    const [pending, failed, openSafetyEvents, backup, usage] = await Promise.all([
+    const [pending, failed, openSafetyEvents, backup, speed, usage] = await Promise.all([
       this.prisma.assessment.count({ where: { status: { in: ['PENDING', 'PROCESSING'] } } }),
       this.prisma.assessment.count({ where: { status: 'FAILED' } }),
       this.prisma.safetyEvent.count({ where: { handlingStatus: 'NEW' } }),
       this.prisma.systemSetting.findUnique({ where: { key: 'backup.lastAt' } }),
+      this.metrics.summary(since),
       this.prisma.$queryRaw<
         {
           day: string;
@@ -280,6 +283,7 @@ export class AdminDataService {
         audioSeconds: Number((u.audio_seconds ?? 0).toFixed(1)),
         characters: Number(u.characters ?? 0),
       })),
+      speed,
     };
   }
 

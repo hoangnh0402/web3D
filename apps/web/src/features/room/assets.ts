@@ -63,9 +63,11 @@ const loader = new GLTFLoader();
 // ngay trên luồng chính lúc nạp lên GPU, làm phòng khựng vài trăm mili giây.
 loader.setMeshoptDecoder(MeshoptDecoder);
 
+// Trình duyệt giữ tài sản 3D bảy ngày theo địa chỉ. Đổi nội dung tệp nhân vật thì tăng số này để người dùng nhận bản mới ngay.
+const REVISION = 2;
 const cache = new Map<string, Promise<GLTF>>();
 const load = (key: keyof typeof SOURCES) => {
-  if (!cache.has(key)) cache.set(key, unzip(SOURCES[key]).then(buf => loader.parseAsync(buf, '')));
+  if (!cache.has(key)) cache.set(key, unzip(`${SOURCES[key]}?v=${REVISION}`).then(buf => loader.parseAsync(buf, '')));
   return cache.get(key)!;
 };
 

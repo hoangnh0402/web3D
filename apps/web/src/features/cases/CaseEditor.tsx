@@ -22,7 +22,7 @@ import {
 } from '@lab-fourt/shared';
 import { Field, Notice } from '@/components/ui';
 import { DIFFICULTY_LABELS } from '@/lib/sessions';
-import { roomImage } from '@/features/room/RoomView';
+import { roomThumb } from '@/features/room/RoomView';
 
 const CLIENTS: Record<string, string> = { a: 'Nhân vật nữ, tóc ngang vai', b: 'Nhân vật nam', c: 'Nhân vật nữ, tóc dài' };
 const avatarsFor = (a: Activity) => (a === 'PEDAGOGY' ? PEDAGOGY_AVATAR_KEYS : COUNSELING_AVATAR_KEYS);
@@ -460,7 +460,7 @@ export const CaseEditor = ({
           <section className="panel stack">
             <h2>Xem trước thẻ ca</h2>
             <article className="case-card" style={{ maxWidth: 360 }}>
-              <div className="pic" role="img" aria-label={`${ped ? 'Nhân vật' : 'Thân chủ'} ${d.clientName}`} style={{ backgroundImage: `url("${roomImage(d.avatarKey, 'NEUTRAL', null, d.clientName)}")` }} />
+              <div className="pic" role="img" aria-label={`${ped ? 'Nhân vật' : 'Thân chủ'} ${d.clientName}`} style={{ backgroundImage: `url("${roomThumb(d.avatarKey, null, d.clientName)}")` }} />
               <div className="body">
                 <h2>{d.title || 'Ca mới'}</h2>
                 <p className="small muted">{d.summary || 'Chưa có mô tả.'}</p>
